@@ -212,6 +212,12 @@
     cursor:pointer; font-family:'Inter',sans-serif; background:var(--salvia); color:#fff;}
   .ped-btn.sec{background:var(--crema-2); color:var(--espresso); border:1.5px solid var(--linea);}
   .ped-btn.peligro{background:#fff; color:var(--rojo); border:1.5px solid #e8c4b5; flex:0 0 auto; min-width:0;}
+  .fid-campo{display:block; font-size:13px; font-weight:600; color:var(--tostado); margin-bottom:12px;}
+  .fid-campo input[type=number], .fid-campo input[type=text], .fid-campo input[type=date]{margin:6px 0 0; display:block;}
+  .puntos{font-size:22px; letter-spacing:4px; color:var(--salvia); margin:8px 0; word-break:break-all; line-height:1.3;}
+  .msg-ok{color:var(--salvia); font-weight:600; font-size:13.5px; margin:8px 0;}
+  .msg-mal{color:var(--rojo); font-weight:600; font-size:13.5px; margin:8px 0;}
+  .hist{font-size:13px; color:var(--tostado); margin:6px 0 0; padding-left:18px;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -239,6 +245,8 @@
     </div>
     <nav class="panel-tabs">
       <button type="button" class="panel-tab active" onclick="cambiarVista('pedidos', this)">Pedidos</button>
+      <button type="button" class="panel-tab" onclick="cambiarVista('clientes', this)">Clientes</button>
+      <button type="button" class="panel-tab" id="tab-fidelidad" onclick="cambiarVista('fidelidad', this)">Fidelización</button>
       <button type="button" class="panel-tab" onclick="cambiarVista('hoy', this)">Resumen de hoy</button>
       <button type="button" class="panel-tab" onclick="cambiarVista('dia', this)">Día específico</button>
       <button type="button" class="panel-tab" onclick="cambiarVista('mes', this)">Reporte mensual</button>
@@ -257,6 +265,42 @@
     </div>
 
     <!-- VISTA: HOY -->
+    <!-- VISTA: CLIENTES -->
+    <div class="vista" id="vista-clientes">
+      <div class="selector-fecha">
+        <input type="search" id="buscar-cliente" placeholder="Nombre o correo del cliente" maxlength="60">
+        <button type="button" class="btn-ver" onclick="buscarClientes()">Buscar</button>
+      </div>
+      <p class="panel-error hidden" id="error-clientes"></p>
+      <div id="lista-clientes"></div>
+      <div id="detalle-cliente"></div>
+    </div>
+
+    <!-- VISTA: FIDELIZACIÓN (solo admin) -->
+    <div class="vista" id="vista-fidelidad">
+      <p class="panel-error hidden" id="error-fid"></p>
+      <div class="ped-card listo">
+        <label class="fid-campo"><input type="checkbox" id="fid-activo"> Programa de sellos activo</label>
+        <label class="fid-campo">Consumo mínimo del día para ganar sello (L.)
+          <input type="number" id="fid-monto" min="0" step="1" class="clave-input texto"></label>
+        <label class="fid-campo">Sellos para completar la tarjeta
+          <input type="number" id="fid-sellos" min="2" max="50" step="1" class="clave-input texto"></label>
+        <label class="fid-campo">Premio al completar
+          <input type="text" id="fid-premio" maxlength="60" class="clave-input texto"></label>
+        <button type="button" class="ped-btn" onclick="guardarFidelidad()">Guardar cambios</button>
+        <p id="fid-msg"></p>
+      </div>
+      <div class="ped-card">
+        <b>Dirección para el sticker NFC</b>
+        <input type="text" id="fid-url" class="clave-input texto" readonly style="margin-top:10px; font-size:13px;">
+        <div class="ped-acciones">
+          <button type="button" class="ped-btn sec" onclick="copiarUrlNfc()">Copiar dirección</button>
+          <button type="button" class="ped-btn peligro" onclick="rotarCodigo()">Cambiar código</button>
+        </div>
+        <p class="ped-det" style="margin:10px 0 0;">Si cambias el código, hay que reprogramar el sticker con la dirección nueva.</p>
+      </div>
+    </div>
+
     <div class="vista" id="vista-hoy">
       <p class="panel-error hidden" id="error-hoy"></p>
       <div class="tarjetas-resumen">
@@ -339,6 +383,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let canalPedidos = null, timerRespaldo = null;
 let pedidosCache = [], filtroEstado = 'pendiente';
 let audioCtx = null;
+let rolActual = 'cajero';
 
 function esc(t){
   return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -388,6 +433,7 @@ async function verificarPersonalYEntrar(){
       : 'Esta cuenta no tiene acceso al panel.';
     return;
   }
+  rolActual = data.rol;
   mostrarPanel();
 }
 
@@ -402,6 +448,7 @@ async function salirDelPanel(){
 }
 
 function mostrarPanel(){
+  document.getElementById('tab-fidelidad').style.display = rolActual === 'admin' ? '' : 'none';
   document.getElementById('pantalla-clave').style.display = 'none';
   document.getElementById('pantalla-panel').style.display = 'flex';
 
@@ -510,6 +557,8 @@ function cambiarVista(nombre, boton){
   document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
   document.getElementById('vista-' + nombre).classList.add('active');
   boton.classList.add('active');
+  if(nombre === 'fidelidad') cargarFidelidad();
+  if(nombre === 'clientes' && !document.getElementById('lista-clientes').innerHTML && !document.getElementById('detalle-cliente').innerHTML) buscarClientes();
 }
 
 function renderRanking(contenedorId, ranking){
@@ -641,6 +690,115 @@ function renderDiasDelMes(porDia){
       </div>
     `;
   }).join('');
+}
+
+
+// ===================== VISTA: CLIENTES =====================
+
+async function buscarClientes(){
+  const errBox = document.getElementById('error-clientes');
+  errBox.classList.add('hidden');
+  const { data, error } = await sb.rpc('buscar_clientes', { p_texto: document.getElementById('buscar-cliente').value });
+  if(error){ errBox.innerText = error.message; errBox.classList.remove('hidden'); return; }
+  document.getElementById('detalle-cliente').innerHTML = '';
+  const cont = document.getElementById('lista-clientes');
+  if(!data.length){ cont.innerHTML = '<div class="ranking-vacio">No se encontraron clientes.</div>'; return; }
+  cont.innerHTML = '<div class="ranking-lista">' + data.map(c =>
+    `<div class="ranking-item" style="cursor:pointer" onclick="verCliente('${c.user_id}')">
+       <span class="ranking-nombre">${esc(c.nombre)}<br><small style="font-weight:400">${esc(c.email)}</small></span>
+       <span class="ranking-cantidad">${esc(c.sellos)} ☕</span></div>`).join('') + '</div>';
+}
+
+async function verCliente(uid, mensaje, malo){
+  const errBox = document.getElementById('error-clientes');
+  errBox.classList.add('hidden');
+  const { data: d, error } = await sb.rpc('detalle_cliente', { p_user: uid });
+  if(error || !d){ errBox.innerText = error ? error.message : 'Cliente no encontrado.'; errBox.classList.remove('hidden'); return; }
+  document.getElementById('lista-clientes').innerHTML = '';
+  const llenos = Math.min(d.sellos, d.requeridos);
+  const puntos = '●'.repeat(llenos) + '○'.repeat(Math.max(d.requeridos - llenos, 0));
+  const completa = d.sellos >= d.requeridos;
+  const hoyTxt = formatoFechaLocal(new Date());
+  const minTxt = formatoFechaLocal(new Date(Date.now() - 30 * 86400000));
+  const sellos = d.ultimos_sellos.map(s => `<li>${esc(s.fecha)} · ${s.origen === 'nfc' ? 'NFC' : 'Manual: ' + esc(s.motivo)}</li>`).join('');
+  const canjes = d.ultimos_canjes.map(c => `<li>${esc(c.fecha)} · ${esc(c.premio)}</li>`).join('');
+  document.getElementById('detalle-cliente').innerHTML = `
+    <button type="button" class="ped-btn sec" style="margin-bottom:12px" onclick="buscarClientes()">← Volver a la lista</button>
+    <div class="ped-card ${completa ? 'listo' : 'entregado'}" style="opacity:1">
+      <div class="ped-top"><span class="ped-nombre">${esc(d.nombre)}</span></div>
+      <div class="ped-det">${esc(d.email)} · ${d.acepta_promos ? 'Acepta promociones' : 'No quiere promociones'}</div>
+      <div class="puntos">${puntos}</div>
+      <div class="ped-total">${esc(d.sellos)} de ${esc(d.requeridos)} sellos · Premio: ${esc(d.premio)}</div>
+      ${mensaje ? `<p class="${malo ? 'msg-mal' : 'msg-ok'}">${esc(mensaje)}</p>` : ''}
+      ${completa ? `<button type="button" class="ped-btn" onclick="canjearPremio('${d.user_id}')">🎁 Entregar premio y canjear</button>` : ''}
+    </div>
+    <div class="ped-card">
+      <b>Dar sello manual</b>
+      <label class="fid-campo" style="margin-top:10px">Fecha del sello
+        <input type="date" id="sm-fecha" class="clave-input texto" value="${hoyTxt}" min="${minTxt}" max="${hoyTxt}"></label>
+      <label class="fid-campo">Motivo (obligatorio)
+        <input type="text" id="sm-motivo" class="clave-input texto" maxlength="120" placeholder="Ej: ayer olvidó pedir el sello"></label>
+      <button type="button" class="ped-btn" onclick="darSelloManual('${d.user_id}')">Dar sello</button>
+    </div>
+    <div class="ped-card">
+      <b>Últimos sellos</b><ul class="hist">${sellos || '<li>Aún no tiene sellos</li>'}</ul>
+      <b style="display:block;margin-top:12px">Premios canjeados</b><ul class="hist">${canjes || '<li>Ninguno todavía</li>'}</ul>
+    </div>`;
+}
+
+async function darSelloManual(uid){
+  const { data, error } = await sb.rpc('sello_manual', {
+    p_user: uid, p_fecha: document.getElementById('sm-fecha').value, p_motivo: document.getElementById('sm-motivo').value });
+  if(error) return verCliente(uid, error.message, true);
+  if(!data.ok) return verCliente(uid, data.motivo, true);
+  verCliente(uid, 'Sello agregado ✔');
+}
+
+async function canjearPremio(uid){
+  if(!confirm('¿Entregar el premio y descontar los sellos de la tarjeta?')) return;
+  const { error } = await sb.rpc('canjear_premio', { p_user: uid });
+  if(error) return verCliente(uid, error.message, true);
+  verCliente(uid, 'Premio canjeado ✔');
+}
+
+// ===================== VISTA: FIDELIZACIÓN =====================
+
+function urlNfc(codigo){ return location.origin + '/sello?c=' + codigo; }
+
+async function cargarFidelidad(){
+  const errBox = document.getElementById('error-fid');
+  errBox.classList.add('hidden');
+  const { data, error } = await sb.rpc('obtener_config');
+  if(error){ errBox.innerText = error.message; errBox.classList.remove('hidden'); return; }
+  document.getElementById('fid-activo').checked = data.activo;
+  document.getElementById('fid-monto').value = data.monto_minimo;
+  document.getElementById('fid-sellos').value = data.sellos_requeridos;
+  document.getElementById('fid-premio').value = data.premio;
+  document.getElementById('fid-url').value = urlNfc(data.codigo_nfc);
+}
+
+async function guardarFidelidad(){
+  const msg = document.getElementById('fid-msg');
+  const { error } = await sb.rpc('guardar_config', {
+    p_activo: document.getElementById('fid-activo').checked,
+    p_monto: Number(document.getElementById('fid-monto').value),
+    p_sellos: parseInt(document.getElementById('fid-sellos').value, 10),
+    p_premio: document.getElementById('fid-premio').value });
+  msg.className = error ? 'msg-mal' : 'msg-ok';
+  msg.innerText = error ? error.message : 'Cambios guardados ✔';
+}
+
+function copiarUrlNfc(){
+  const campo = document.getElementById('fid-url');
+  campo.select();
+  try{ navigator.clipboard.writeText(campo.value); }catch(e){ document.execCommand('copy'); }
+}
+
+async function rotarCodigo(){
+  if(!confirm('Los stickers actuales dejarán de funcionar hasta reprogramarlos. ¿Continuar?')) return;
+  const { data, error } = await sb.rpc('rotar_codigo_nfc');
+  if(error){ alert(error.message); return; }
+  document.getElementById('fid-url').value = urlNfc(data);
 }
 
 // ===================== UTILIDAD COMÚN DE FETCH =====================
