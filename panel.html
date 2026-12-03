@@ -383,7 +383,9 @@ async function verificarPersonalYEntrar(){
   const { data, error } = await sb.from('personal').select('rol,nombre').maybeSingle();
   if(error || !data){
     await sb.auth.signOut();
-    document.getElementById('clave-error').innerText = 'Esta cuenta no tiene acceso al panel.';
+    document.getElementById('clave-error').innerText = error
+      ? 'Error de base de datos: ' + error.message
+      : 'Esta cuenta no tiene acceso al panel.';
     return;
   }
   mostrarPanel();
