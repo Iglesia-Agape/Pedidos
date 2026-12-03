@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2C1810">
+<title>Tu sello · Ágape Coffee</title>
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root{
+    --espresso:#2C1810; --tostado:#6F4E37; --caramelo:#C99B5C; --crema:#F7F1E6; --crema-2:#FBF7EF;
+    --salvia:#3D5A45; --salvia-dark:#2E4536; --rojo:#A3432F; --linea:#E6DCC8;
+    --sombra-fuerte:0 14px 34px rgba(44,24,16,0.16);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:'Inter',system-ui,sans-serif; background:var(--crema); color:var(--espresso);
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;}
+  h1{font-family:'Fraunces',serif; margin:0 0 8px; font-size:24px;}
+  .card{background:#fff; border-radius:24px; padding:34px 26px; max-width:380px; width:100%; text-align:center;
+    box-shadow:var(--sombra-fuerte); border:1px solid var(--linea);}
+  .icono{font-size:46px; margin-bottom:10px;}
+  .icono.ok{color:var(--salvia);}
+  p{color:var(--tostado); font-size:14.5px; line-height:1.55; margin:8px 0;}
+  .puntos{font-size:26px; letter-spacing:4px; color:var(--salvia); margin:14px 0 6px; word-break:break-all; line-height:1.3;}
+  .btn{width:100%; background:var(--salvia); color:#fff; border:none; padding:14px; border-radius:12px; font-weight:700;
+    font-size:15px; cursor:pointer; font-family:'Inter',sans-serif; margin-top:14px;}
+  .btn:active{background:var(--salvia-dark);}
+  .btn.sec{background:var(--crema-2); color:var(--espresso); border:1.5px solid var(--linea);}
+  .campo{width:100%; padding:13px 14px; border-radius:12px; border:1.5px solid var(--linea); font-size:16px;
+    background:var(--crema-2); color:var(--espresso); font-family:'Inter',sans-serif; margin-top:10px;}
+  .campo:focus{outline:none; border-color:var(--caramelo); background:#fff;}
+  .check{display:flex; gap:10px; text-align:left; font-size:13.5px; color:var(--espresso); margin:14px 0 0; align-items:flex-start;}
+  .error{color:var(--rojo); font-size:13px; min-height:18px; margin-top:8px;}
+  .premio{background:var(--crema-2); border:1.5px dashed var(--caramelo); border-radius:14px; padding:12px; margin-top:14px; font-weight:600;}
+</style>
+</head>
+<body>
+<div class="card" id="contenido"><div class="icono">☕</div><p>Cargando...</p></div>
+
+<script>
+const SUPABASE_URL = "https://onqlrygwoxfsziploetf.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_yTP3B115RtIf8iegvU7k3A_dnJGZayF";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const CLAVE_CODIGO = 'agape_sello_codigo';
+const cont = document.getElementById('contenido');
+
+function esc(t){
+  return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// El sticker abre /sello?c=CODIGO. Guardamos el código porque el login con
+// Google recarga la página y hay que recordarlo.
+(function guardarCodigo(){
+  const c = new URLSearchParams(location.search).get('c');
+  if(c){
+    try{ localStorage.setItem(CLAVE_CODIGO, c); }catch(e){}
+    if(!location.hash) history.replaceState(null, '', location.pathname);
+  }
+})();
+
+function pintar(icono, titulo, html, claseIcono){
+  cont.innerHTML = `<div class="icono ${claseIcono || ''}">${icono}</div><h1>${esc(titulo)}</h1>${html}`;
+}
+
+function tarjetaHtml(t){
+  const llenos = Math.min(t.sellos, t.requeridos);
+  return `<div class="puntos">${'●'.repeat(llenos)}${'○'.repeat(Math.max(t.requeridos - llenos, 0))}</div>
+    <p><b>${t.sellos} de ${t.requeridos} sellos</b></p>
+    ${t.sellos >= t.requeridos ? `<div class="premio">🎁 ¡Tarjeta completa! Pide tu premio en barra:<br>${esc(t.premio)}</div>`
+      : `<p>Premio al completar: ${esc(t.premio)}</p>`}`;
+}
+
+async function entrarConGoogle(){
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/sello' } });
+  if(error) pintar('⚠️', 'No se pudo entrar', '<p>Intenta de nuevo en un momento.</p><button class="btn" onclick="iniciar()">Reintentar</button>');
+}
+
+async function iniciar(){
+  const { data: { session } } = await sb.auth.getSession();
+
+  if(!session){
+    pintar('☕', 'Tu sello de hoy', `<p>Entra con tu cuenta de Google para registrar tu sello en la tarjeta de Ágape Coffee.</p>
+      <button class="btn" onclick="entrarConGoogle()">Entrar con Google</button>`);
+    return;
+  }
+
+  const { data: perfil } = await sb.rpc('mi_perfil');
+  if(!perfil){
+    const sugerido = (session.user.user_metadata && (session.user.user_metadata.full_name || session.user.user_metadata.name)) || '';
+    pintar('👋', '¡Bienvenido a Ágape!', `<p>Confirma tu nombre para crear tu tarjeta de sellos.</p>
+      <input class="campo" id="p-nombre" maxlength="40" placeholder="Tu nombre" value="${esc(sugerido)}">
+      <label class="check"><input type="checkbox" id="p-promos"> <span>Quiero recibir promociones y novedades por correo.</span></label>
+      <div class="error" id="p-error"></div>
+      <button class="btn" onclick="guardarPerfil()">Guardar y continuar</button>`);
+    return;
+  }
+
+  const codigo = localStorage.getItem(CLAVE_CODIGO);
+  if(!codigo){ return mostrarSoloTarjeta(); }
+
+  pintar('☕', 'Registrando tu sello...', '<p>Un momento.</p>');
+  const { data, error } = await sb.rpc('reclamar_sello', { p_codigo: codigo });
+  if(error){
+    pintar('⚠️', 'Algo salió mal', `<p>${esc(error.message)}</p><button class="btn" onclick="iniciar()">Reintentar</button>`);
+    return;
+  }
+  try{ localStorage.removeItem(CLAVE_CODIGO); }catch(e){}
+
+  if(data.ok){
+    pintar('✓', '¡Sello agregado!', tarjetaHtml(data.tarjeta) + '<p>¡Gracias por visitarnos, ' + esc(perfil.nombre.split(' ')[0]) + '!</p>', 'ok');
+    return;
+  }
+  const t = (await sb.rpc('mi_tarjeta')).data;
+  const tarjeta = t ? tarjetaHtml(t) : '';
+  const mensajes = {
+    ya_hoy:   ['☕', 'Ya tienes tu sello de hoy', '<p>Solo se da un sello por día. ¡Te esperamos mañana!</p>'],
+    consumo:  ['🧾', 'Aún no podemos sellar',
+      `<p>Para ganar el sello necesitas un pedido <b>entregado hoy</b> de al menos <b>L. ${Number(data.minimo).toFixed(0)}</b> hecho con tu sesión iniciada. Llevas L. ${Number(data.consumo).toFixed(0)}.</p>
+       <p>Si ya compraste y no se ve reflejado, avísanos en barra.</p>`],
+    codigo:   ['🚫', 'Sticker no válido', '<p>Este sticker ya no está activo. Avísanos en barra y lo revisamos.</p>'],
+    inactivo: ['⏸️', 'Sellos en pausa', '<p>El programa de sellos está pausado por ahora.</p>'],
+    perfil:   ['👋', 'Falta tu registro', '<p>Recarga la página para completar tu registro.</p>']
+  };
+  const m = mensajes[data.motivo] || ['⚠️', 'No se pudo sellar', '<p>Intenta de nuevo o avísanos en barra.</p>'];
+  pintar(m[0], m[1], m[2] + tarjeta);
+}
+
+async function mostrarSoloTarjeta(){
+  const { data: t } = await sb.rpc('mi_tarjeta');
+  if(!t || !t.activo){ pintar('☕', 'Tu tarjeta', '<p>El programa de sellos está pausado por ahora.</p>'); return; }
+  pintar('☕', 'Tu tarjeta de sellos', tarjetaHtml(t) +
+    '<p>Para ganar un sello, toca el sticker del local con tu celular cuando te entreguen tu pedido.</p>' +
+    '<button class="btn sec" onclick="location.href=\'/\'">Ir a hacer un pedido</button>');
+}
+
+async function guardarPerfil(){
+  const nombre = document.getElementById('p-nombre').value;
+  const err = document.getElementById('p-error');
+  if(nombre.trim().length < 2){ err.innerText = 'Escribe tu nombre.'; return; }
+  const { error } = await sb.rpc('crear_perfil', { p_nombre: nombre, p_acepta: document.getElementById('p-promos').checked });
+  if(error){ err.innerText = 'No se pudo guardar: ' + error.message; return; }
+  iniciar();
+}
+
+iniciar();
+</script>
+</body>
+</html>

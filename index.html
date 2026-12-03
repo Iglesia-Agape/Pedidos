@@ -424,6 +424,22 @@
   @media (prefers-reduced-motion: reduce){
     *{transition-duration:0.01ms !important; animation-duration:0.01ms !important;}
   }
+  /* ===== CUENTA DEL CLIENTE ===== */
+  .cuenta-bar{display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--crema-2);
+    border-bottom:1px solid var(--linea); padding:10px 16px; font-size:13.5px; color:var(--tostado);}
+  .cuenta-btn{border:none; background:var(--salvia); color:#fff; padding:8px 14px; border-radius:999px; font-weight:700;
+    font-size:13px; cursor:pointer; font-family:'Inter',sans-serif; white-space:nowrap;}
+  .cuenta-btn.sec{background:var(--crema-2); color:var(--espresso); border:1.5px solid var(--linea);}
+  .cuenta-overlay{position:fixed; inset:0; background:rgba(44,24,16,.5); display:none; align-items:flex-end; justify-content:center; z-index:1500;}
+  .cuenta-overlay.open{display:flex;}
+  .cuenta-panel{background:#fff; width:100%; max-width:480px; border-radius:24px 24px 0 0; padding:24px 22px calc(24px + env(safe-area-inset-bottom,0px)); max-height:90vh; overflow:auto;}
+  .cuenta-panel h2{font-size:22px; margin-bottom:6px;}
+  .cuenta-panel p{color:var(--tostado); font-size:14px; line-height:1.5; margin:6px 0 12px;}
+  .cuenta-puntos{font-size:24px; letter-spacing:4px; color:var(--salvia); margin:10px 0; word-break:break-all; line-height:1.3;}
+  .cuenta-check{display:flex; gap:10px; align-items:flex-start; font-size:13.5px; color:var(--espresso); margin:14px 0;}
+  .cuenta-check input{margin-top:3px;}
+  .cuenta-acciones{display:flex; gap:10px; margin-top:16px;}
+  .cuenta-acciones .cuenta-btn{flex:1; padding:13px;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -450,6 +466,8 @@
       <button class="tab-btn" onclick="mostrarSeccion('heladas', this)"><span class="tab-emoji">🥤</span>Bebidas Frías</button>
     </nav>
   </header>
+
+  <div class="cuenta-bar" id="cuenta-bar"></div>
 
   <main>
     <div id="comida" class="seccion-productos active menu-container"></div>
@@ -495,10 +513,15 @@
     <div class="numero-orden" id="num-orden">#--</div>
     <p class="tiempo-estimado">⏱ Tiempo estimado: 5-10 minutos</p>
     <p class="nota">Por favor espera que llamen tu número en barra.</p>
+    <p class="nota" id="exito-sello"></p>
     <button type="button" class="btn-confirm btn-otro-pedido" onclick="location.reload()">
       Hacer otro pedido
     </button>
   </div>
+</div>
+
+<div class="cuenta-overlay" id="cuenta-overlay" onclick="cerrarCuenta()">
+  <div class="cuenta-panel" id="cuenta-panel" onclick="event.stopPropagation()"></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1088,12 +1111,118 @@ async function intentarEnviarPedido(detalle, acumulado){
   document.getElementById('pantalla-exito').style.display = "flex";
   document.getElementById('num-orden').innerText = "#" + orden;
   document.getElementById('exito-nombre').innerText = "Gracias, " + nombre + ".";
+  document.getElementById('exito-sello').innerText = (cuentaPerfil && cuentaTarjeta && cuentaTarjeta.activo)
+    ? '☕ Cuando recibas tu pedido, toca el sticker del local con tu celular para ganar tu sello.' : '';
   window.scrollTo(0,0);
 
   // El cliente ahora tiene un botón para continuar cuando quiera; este
   // timeout es solo un respaldo por si simplemente se aleja sin tocar nada.
   setTimeout(() => { location.reload(); }, 25000);
 }
+
+
+// ===================== CUENTA DEL CLIENTE (Google) =====================
+let cuentaPerfil = null, cuentaTarjeta = null, avisoPerfilMostrado = false;
+
+function escC(t){
+  return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function entrarConGoogle(){
+  const hayItems = Object.values(cantidades).some(n => n > 0);
+  if(hayItems && !confirm('Al entrar con Google la página se recarga y tu pedido actual se borrará. ¿Continuar?')) return;
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  if(error) mostrarToast('No se pudo iniciar sesión con Google.');
+}
+
+async function cerrarSesionCliente(){
+  await sb.auth.signOut();
+  cuentaPerfil = null; cuentaTarjeta = null;
+  cerrarCuenta();
+  renderBarraCuenta(null);
+}
+
+function renderBarraCuenta(session){
+  const bar = document.getElementById('cuenta-bar');
+  if(!session){
+    bar.innerHTML = `<span>☕ Acumula sellos y recibe promos</span><button type="button" class="cuenta-btn" onclick="entrarConGoogle()">Entrar con Google</button>`;
+  } else if(!cuentaPerfil){
+    bar.innerHTML = `<span>Falta completar tu registro</span><button type="button" class="cuenta-btn" onclick="abrirCuenta()">Completar</button>`;
+  } else {
+    const t = cuentaTarjeta;
+    const prog = (t && t.activo) ? `☕ ${Math.min(t.sellos, t.requeridos)}/${t.requeridos}` : 'Mi cuenta';
+    bar.innerHTML = `<span>Hola, <b>${escC(cuentaPerfil.nombre.split(' ')[0])}</b></span><button type="button" class="cuenta-btn" onclick="abrirCuenta()">${prog}</button>`;
+  }
+}
+
+async function refrescarCuenta(){
+  const { data: { session } } = await sb.auth.getSession();
+  if(!session){ cuentaPerfil = null; cuentaTarjeta = null; renderBarraCuenta(null); return; }
+  const r1 = await sb.rpc('mi_perfil');
+  cuentaPerfil = r1.data || null;
+  if(cuentaPerfil){
+    const r2 = await sb.rpc('mi_tarjeta');
+    cuentaTarjeta = r2.data || null;
+    const campo = document.getElementById('nombre-cliente');
+    if(!campo.value.trim()) campo.value = cuentaPerfil.nombre;
+  } else {
+    cuentaTarjeta = null;
+    if(!avisoPerfilMostrado){ avisoPerfilMostrado = true; abrirCuenta(); }
+  }
+  renderBarraCuenta(session);
+}
+
+function cerrarCuenta(){ document.getElementById('cuenta-overlay').classList.remove('open'); }
+
+async function abrirCuenta(){
+  const panel = document.getElementById('cuenta-panel');
+  const { data: { session } } = await sb.auth.getSession();
+  if(!session){ entrarConGoogle(); return; }
+
+  if(!cuentaPerfil){
+    const sugerido = (session.user.user_metadata && (session.user.user_metadata.full_name || session.user.user_metadata.name)) || '';
+    panel.innerHTML = `
+      <h2>¡Bienvenido a Ágape!</h2>
+      <p>Confirma tu nombre para crear tu tarjeta de sellos.</p>
+      <input type="text" id="perfil-nombre" class="obs-input" maxlength="40" placeholder="Tu nombre" value="${escC(sugerido)}">
+      <label class="cuenta-check"><input type="checkbox" id="perfil-promos"> <span>Quiero recibir promociones y novedades por correo (puedes cambiarlo cuando quieras).</span></label>
+      <p class="campo-error" id="perfil-error" role="alert"></p>
+      <div class="cuenta-acciones"><button type="button" class="cuenta-btn" onclick="guardarPerfilCliente()">Guardar y continuar</button></div>`;
+  } else {
+    const t = cuentaTarjeta;
+    let cuerpo;
+    if(t && t.activo){
+      const llenos = Math.min(t.sellos, t.requeridos);
+      const completa = t.sellos >= t.requeridos;
+      cuerpo = `<div class="cuenta-puntos">${'●'.repeat(llenos)}${'○'.repeat(Math.max(t.requeridos - llenos, 0))}</div>
+        <p><b>${t.sellos} de ${t.requeridos} sellos</b> · Premio: ${escC(t.premio)}</p>
+        ${completa ? '<p><b>🎁 ¡Tu tarjeta está completa!</b> Pide tu premio en barra.</p>' : ''}
+        <p>Para ganar un sello: pide con tu sesión iniciada (mínimo L. ${Number(t.monto_minimo).toFixed(0)} del día) y, cuando te entreguen el pedido, toca el sticker del local con tu celular. Máximo 1 sello por día.</p>`;
+    } else {
+      cuerpo = '<p>El programa de sellos está pausado por ahora.</p>';
+    }
+    panel.innerHTML = `<h2>Hola, ${escC(cuentaPerfil.nombre)}</h2>${cuerpo}
+      <div class="cuenta-acciones">
+        <button type="button" class="cuenta-btn sec" onclick="cerrarSesionCliente()">Cerrar sesión</button>
+        <button type="button" class="cuenta-btn" onclick="cerrarCuenta()">Listo</button>
+      </div>`;
+  }
+  document.getElementById('cuenta-overlay').classList.add('open');
+}
+
+async function guardarPerfilCliente(){
+  const nombre = document.getElementById('perfil-nombre').value;
+  const err = document.getElementById('perfil-error');
+  if(nombre.trim().length < 2){ err.innerText = 'Escribe tu nombre.'; return; }
+  const { error } = await sb.rpc('crear_perfil', { p_nombre: nombre, p_acepta: document.getElementById('perfil-promos').checked });
+  if(error){ err.innerText = 'No se pudo guardar: ' + error.message; return; }
+  await refrescarCuenta();
+  abrirCuenta();
+}
+
+// No usar await de Supabase dentro del callback de auth (puede bloquearse): se difiere.
+sb.auth.onAuthStateChange(() => { setTimeout(refrescarCuenta, 0); });
+refrescarCuenta();
 
 calcularTotalGeneral();
 </script>
