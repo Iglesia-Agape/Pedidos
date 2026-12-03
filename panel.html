@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#2C1810">
-<title>Resumen · Ágape Coffee</title>
+<title>Panel · Ágape Coffee</title>
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFDElEQVR4nN2XeWyURRTA38x831J6H7s2hqOUtnTZLRuueoAWKqAcmhAJkBAiiDGAEUkgKqCxJBrRGCBEggZIrFFBAQMUKloOW4tQ0tJCEROkbSgtV1va7tLu0W/mPf9YF2rU3a+UhMT395v3fvPOGUZEBA9ReF+UEfHhAnAeVFdKPTCYiAChDLXdbvVd/L3WAwAghADO+QOB0Pqgq2/buaUrZ6SrTQgtZnLeFH1Epl1DxLuRuR+JeJIxBgAE1hQbU0pFt7TcxB9KitjiZXPpXG31nf5GwhQ6IgEA8LyJ+eLs+co4l8PlyxiaGVj77gpeVX1G/hsEIpoCMwXAGAMiYgvmLRJJ8UlUc6EqerRrvNdQxoAvd+3wI6L8S+euY865qdT0BQAAQF/80lLtanOTXvTjfmtaWmagobFBVlVXGIwxUKhCjunk6TLj5KkyBAjfvqarh3MORAT5eVP1fV8XS6fD5fV2d8tRdpe//HQZJyLQhEaV1RVq976vPJs//dh7/UazAXCvk/oF0MsQy8rItmze8Jll7JhczevtHoio/Iwx2PVdof+9D97yHj1xRAlNY5yLiDZNt2Eorx6P2yguKcK6+kscgPTE5GSWNmSYt6Oz3X/t5jXf1PzpYujgYbrf74tyOkYJAAhbC8zMLlCoQHBBJ0pLjHXvr+Ytt25oMTGxEBU1EHTNAhaLBV+YOadr9Yo1MQAQ+dq9JGIKEBEEF3C8tMR4u2AlPJM3jZa98kZgRJZDGYYBjDFMSkxWu/cWxv38yzEJACClDI5rityGYSPQawyr5auW9Gwo2KQ1XbuiKs+egcfHT8CGK5d5VoZdTHwij+YsnMHb2tugaPdRSkxM0gFCQyyCUBiRUhIR0ZZtn/i+2VMYICI5eUZujzM3jcbnjVQHD3/vbWm51UVEtHX7Jl96jpV2fLHN3/tsJAmbAiE4ICLW1FbRlLxnxdWmRvQH/Dz1kUdBCM6k7IEPNxYwRKT8p6fyuNh4Ki0/xhFRCWGuFP4TIBh+Bq23W+lOlwdstlTmdneAlJL5/F4YMmiYSk6yUWn58QF1DZelwz5KyxqeLa9creft7beDA8hEDUQAAHC7O8kwDMY5B0MajDEGAb8fchwu1dTcyNzuDlFWfhwBgE2cMAk7PW52p8sTPGzirRWxCzQh7o5SXdeJ8+BYHpntVLW/1QhN1+FA8R6mlMRp+dO5xWJR5qovAkDIhtVqYwwYdHS2k82aCpwLio2NpyGD0qCypkKMG/2YXDh/iSGlInu2UzjtLiN6YDTrbSPsBcMBEBHExyVwW4oNLlw8j089OYnHxcRRQkIiDk/PhDdXrgsITWcHi/fpRKQWzFukvbp4OSbEJ3KzAGHngFIKhBCw98CunrLyE7h1407L6rWvyeiYGIyOioPDP+3XHdlOWVH16wCnPafn28JDAoJR7X8KAIJtSEQwe9Zcra29FfYf2qvWv/MRvPj8fNXV7WFLX35dzpw+W9lSUrG+oU4/V1stAYgpVGb9R94FoSXU1NxoLFo6H8eNzuXPTZlF3d5uda62Uhw5Wmzp6fGD1ZpqfL6lkNLTMixEZPqdaGoZhSBu3LxurFu/is6cPcWlNAQhsZRkmxo7JleuWVXAhw5O04moL01gDqA3BABgXf0ldbnuDyJAyEjPguwRDg0AOBECY317IZsGALg3nP55QwIkAt5H530GCAki/g2mP/+C+wJ4kHL/6P8XgD8B3ffuc2P9ZTkAAAAASUVORK5CYII=">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -187,7 +187,33 @@
     .tarjetas-resumen{grid-template-columns:1fr 1fr;}
     .tarjeta-stat .stat-numero{font-size:48px;}
   }
+
+  /* ===== PEDIDOS ===== */
+  .clave-input.texto{letter-spacing:0; font-size:16px; text-align:left;}
+  .chips{display:flex; gap:8px; overflow-x:auto; margin-bottom:14px; padding-bottom:2px;}
+  .chip{border:1.5px solid var(--linea); background:#fff; color:var(--espresso); padding:9px 14px;
+    border-radius:999px; font-weight:600; font-size:13px; cursor:pointer; white-space:nowrap; font-family:'Inter',sans-serif;}
+  .chip.active{background:var(--espresso); color:var(--crema); border-color:var(--espresso);}
+  .ped-card{background:#fff; border:1px solid var(--linea); border-radius:16px; padding:16px; margin-bottom:12px; box-shadow:var(--sombra);}
+  .ped-card.pendiente{border-left:5px solid var(--rojo);}
+  .ped-card.listo{border-left:5px solid var(--caramelo);}
+  .ped-card.entregado{opacity:.65; border-left:5px solid var(--salvia);}
+  .ped-card.cancelado{opacity:.5;}
+  .ped-top{display:flex; align-items:baseline; gap:10px; margin-bottom:8px;}
+  .ped-num{font-family:'Fraunces',serif; font-size:26px; font-weight:700;}
+  .ped-nombre{font-weight:700; flex:1;}
+  .ped-hora{color:var(--tostado); font-size:12.5px;}
+  .ped-items{margin:0 0 8px; padding-left:18px; font-size:14px; line-height:1.5;}
+  .ped-det{color:var(--tostado); font-size:12.5px;}
+  .ped-obs{background:var(--crema-2); border-radius:10px; padding:8px 10px; font-size:13px; margin-bottom:8px;}
+  .ped-total{font-weight:700; font-size:13.5px; color:var(--tostado); margin-bottom:10px;}
+  .ped-acciones{display:flex; gap:8px; flex-wrap:wrap;}
+  .ped-btn{flex:1; min-width:110px; border:none; border-radius:12px; padding:12px; font-weight:700; font-size:14px;
+    cursor:pointer; font-family:'Inter',sans-serif; background:var(--salvia); color:#fff;}
+  .ped-btn.sec{background:var(--crema-2); color:var(--espresso); border:1.5px solid var(--linea);}
+  .ped-btn.peligro{background:#fff; color:var(--rojo); border:1.5px solid #e8c4b5; flex:0 0 auto; min-width:0;}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 
@@ -195,7 +221,8 @@
   <div class="clave-card">
     <h1>Resumen</h1>
     <p>Ágape Coffee · acceso solo para el equipo</p>
-    <input type="password" inputmode="numeric" id="input-clave" class="clave-input" placeholder="••••" maxlength="12" autocomplete="off">
+    <input type="email" id="input-email" class="clave-input texto" placeholder="Correo" autocomplete="username">
+    <input type="password" id="input-clave" class="clave-input texto" placeholder="Contraseña" autocomplete="current-password">
     <p class="clave-error" id="clave-error"></p>
     <button type="button" class="btn-entrar" onclick="intentarEntrar()">Entrar</button>
   </div>
@@ -206,12 +233,13 @@
     <div class="panel-header-top">
       <div>
         <h1>Ágape Coffee</h1>
-        <div class="subtitulo">Resumen de ventas</div>
+        <div class="subtitulo">Panel del equipo</div>
       </div>
       <button type="button" class="btn-salir" onclick="salirDelPanel()">Salir</button>
     </div>
     <nav class="panel-tabs">
-      <button type="button" class="panel-tab active" onclick="cambiarVista('hoy', this)">Hoy</button>
+      <button type="button" class="panel-tab active" onclick="cambiarVista('pedidos', this)">Pedidos</button>
+      <button type="button" class="panel-tab" onclick="cambiarVista('hoy', this)">Resumen de hoy</button>
       <button type="button" class="panel-tab" onclick="cambiarVista('dia', this)">Día específico</button>
       <button type="button" class="panel-tab" onclick="cambiarVista('mes', this)">Reporte mensual</button>
     </nav>
@@ -220,7 +248,16 @@
   <div class="panel-body">
 
     <!-- VISTA: HOY -->
-    <div class="vista active" id="vista-hoy">
+    <!-- VISTA: PEDIDOS -->
+    <div class="vista active" id="vista-pedidos">
+      <p class="panel-error hidden" id="error-pedidos"></p>
+      <div class="chips" id="chips-estado"></div>
+      <p class="panel-estado"><span class="punto-vivo" id="ped-punto"></span><span id="ped-estado">Conectando...</span></p>
+      <div id="lista-pedidos"></div>
+    </div>
+
+    <!-- VISTA: HOY -->
+    <div class="vista" id="vista-hoy">
       <p class="panel-error hidden" id="error-hoy"></p>
       <div class="tarjetas-resumen">
         <div class="tarjeta-stat">
@@ -295,48 +332,168 @@
 </div>
 
 <script>
-// La misma clave para todo el equipo. No es seguridad bancaria, es solo para
-// que un cliente curioso no entre por accidente si comparten el link.
-const CLAVE_PANEL = "agape2026";
+const SUPABASE_URL = "https://onqlrygwoxfsziploetf.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_yTP3B115RtIf8iegvU7k3A_dnJGZayF";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const URL_SCRIPT = "https://script.google.com/macros/s/AKfycbzJ1uayseIfS2ejKSzQhHdXWQELLZ41bO-42Cfg0QfMpuyxUgMZzlzbjnfq_j9qrx8ixA/exec";
+let canalPedidos = null, timerRespaldo = null;
+let pedidosCache = [], filtroEstado = 'pendiente';
+let audioCtx = null;
 
-function intentarEntrar(){
-  const input = document.getElementById('input-clave');
+function esc(t){
+  return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// El navegador solo deja sonar el aviso después de un toque del usuario.
+document.addEventListener('click', () => {
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+  }catch(e){}
+});
+
+function sonarAviso(){
+  if(!audioCtx) return;
+  try{
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.frequency.value = 880; g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    o.start(); o.stop(audioCtx.currentTime + 0.25);
+  }catch(e){}
+}
+
+async function intentarEntrar(){
+  const email = document.getElementById('input-email').value.trim();
+  const clave = document.getElementById('input-clave').value;
   const error = document.getElementById('clave-error');
-  if(input.value.trim() === CLAVE_PANEL){
-    sessionStorage.setItem('agape_panel_autenticado', '1');
-    mostrarPanel();
-  } else {
-    error.innerText = "Clave incorrecta, intenta de nuevo.";
-    input.value = '';
-    input.focus();
-  }
+  error.innerText = '';
+  if(!email || !clave){ error.innerText = 'Escribe tu correo y contraseña.'; return; }
+  const { error: err } = await sb.auth.signInWithPassword({ email: email, password: clave });
+  if(err){ error.innerText = 'Correo o contraseña incorrectos.'; return; }
+  await verificarPersonalYEntrar();
 }
 
 document.getElementById('input-clave').addEventListener('keydown', (e) => {
   if(e.key === 'Enter') intentarEntrar();
 });
 
-function salirDelPanel(){
-  sessionStorage.removeItem('agape_panel_autenticado');
+async function verificarPersonalYEntrar(){
+  const { data: { session } } = await sb.auth.getSession();
+  if(!session) return;
+  const { data, error } = await sb.from('personal').select('rol,nombre').maybeSingle();
+  if(error || !data){
+    await sb.auth.signOut();
+    document.getElementById('clave-error').innerText = 'Esta cuenta no tiene acceso al panel.';
+    return;
+  }
+  mostrarPanel();
+}
+
+async function salirDelPanel(){
+  if(canalPedidos){ sb.removeChannel(canalPedidos); canalPedidos = null; }
+  clearInterval(timerRespaldo);
+  await sb.auth.signOut();
   document.getElementById('pantalla-panel').style.display = 'none';
   document.getElementById('pantalla-clave').style.display = 'flex';
   document.getElementById('input-clave').value = '';
-  document.getElementById('input-clave').focus();
+  document.getElementById('input-email').focus();
 }
 
 function mostrarPanel(){
   document.getElementById('pantalla-clave').style.display = 'none';
   document.getElementById('pantalla-panel').style.display = 'flex';
 
-  // Valores por defecto: hoy, y el mes actual.
-  const hoy = new Date();
-  const hoyTexto = formatoFechaLocal(hoy);
-  document.getElementById('input-fecha-dia').value = hoyTexto;
-  document.getElementById('input-mes').value = hoyTexto.slice(0, 7);
+  const hoyTxt = formatoFechaLocal(new Date());
+  document.getElementById('input-fecha-dia').value = hoyTxt;
+  document.getElementById('input-mes').value = hoyTxt.slice(0, 7);
 
+  cargarPedidos();
+  suscribirPedidos();
+  clearInterval(timerRespaldo);
+  timerRespaldo = setInterval(cargarPedidos, 30000);  // respaldo si se cae la conexión en vivo
   cargarHoy();
+}
+
+// ===================== VISTA: PEDIDOS =====================
+
+function suscribirPedidos(){
+  if(canalPedidos) return;
+  const estado = document.getElementById('ped-estado');
+  const punto = document.getElementById('ped-punto');
+  canalPedidos = sb.channel('pedidos-vivo')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'pedidos' }, (payload) => {
+      if(payload.eventType === 'INSERT') sonarAviso();
+      cargarPedidos();
+    })
+    .subscribe((st) => {
+      const vivo = st === 'SUBSCRIBED';
+      estado.innerText = vivo ? 'En vivo: los pedidos nuevos aparecen solos' : 'Reconectando...';
+      punto.style.background = vivo ? 'var(--salvia)' : 'var(--rojo)';
+    });
+}
+
+async function cargarPedidos(){
+  const errBox = document.getElementById('error-pedidos');
+  const { data, error } = await sb.from('pedidos').select('*')
+    .eq('fecha', formatoFechaLocal(new Date())).order('numero', { ascending: true });
+  if(error){
+    errBox.innerText = 'No se pudieron cargar los pedidos: ' + error.message;
+    errBox.classList.remove('hidden');
+    return;
+  }
+  errBox.classList.add('hidden');
+  pedidosCache = data;
+  renderPedidos();
+}
+
+function setFiltro(f){ filtroEstado = f; renderPedidos(); }
+
+function renderPedidos(){
+  const cuenta = e => pedidosCache.filter(p => p.estado === e).length;
+  const chips = [['pendiente','Pendientes'],['listo','Listos'],['entregado','Entregados'],['cancelado','Cancelados']];
+  document.getElementById('chips-estado').innerHTML = chips.map(([e, t]) =>
+    `<button type="button" class="chip ${filtroEstado === e ? 'active' : ''}" onclick="setFiltro('${e}')">${t} (${cuenta(e)})</button>`
+  ).join('');
+
+  const lista = pedidosCache.filter(p => p.estado === filtroEstado);
+  const cont = document.getElementById('lista-pedidos');
+  if(lista.length === 0){
+    cont.innerHTML = `<div class="ranking-vacio">No hay pedidos en esta lista.</div>`;
+    return;
+  }
+  cont.innerHTML = lista.map(p => {
+    const hora = new Date(p.creado_en).toLocaleTimeString('es-HN', { hour: '2-digit', minute: '2-digit' });
+    const items = p.items.map(i =>
+      `<li><b>${esc(i.cant)}×</b> ${esc(i.nombre)}${i.detalle ? ` <span class="ped-det">${esc(i.detalle)}</span>` : ''}</li>`).join('');
+    let acciones = '';
+    if(p.estado === 'pendiente'){
+      acciones = `<button class="ped-btn" onclick="cambiarEstado(${p.id},'listo')">Listo</button>
+        <button class="ped-btn sec" onclick="cambiarEstado(${p.id},'entregado')">Entregado</button>
+        <button class="ped-btn peligro" onclick="cancelarPedido(${p.id}, ${p.numero})">Cancelar</button>`;
+    } else if(p.estado === 'listo'){
+      acciones = `<button class="ped-btn" onclick="cambiarEstado(${p.id},'entregado')">Entregado</button>
+        <button class="ped-btn sec" onclick="cambiarEstado(${p.id},'pendiente')">Volver a pendiente</button>`;
+    } else {
+      acciones = `<button class="ped-btn sec" onclick="cambiarEstado(${p.id},'pendiente')">Reabrir</button>`;
+    }
+    return `<div class="ped-card ${p.estado}">
+      <div class="ped-top"><span class="ped-num">#${esc(p.numero)}</span><span class="ped-nombre">${esc(p.cliente_nombre)}</span><span class="ped-hora">${hora}</span></div>
+      <ul class="ped-items">${items}</ul>
+      ${p.observaciones ? `<div class="ped-obs">📝 ${esc(p.observaciones)}</div>` : ''}
+      <div class="ped-total">Total: L. ${Number(p.total).toFixed(2)}</div>
+      <div class="ped-acciones">${acciones}</div>
+    </div>`;
+  }).join('');
+}
+
+async function cambiarEstado(id, estado){
+  const { error } = await sb.from('pedidos').update({ estado: estado }).eq('id', id);
+  if(error){ alert('No se pudo actualizar: ' + error.message); }
+  cargarPedidos();
+}
+
+function cancelarPedido(id, numero){
+  if(confirm('¿Cancelar el pedido #' + numero + '? No se contará en las ventas.')) cambiarEstado(id, 'cancelado');
 }
 
 function formatoFechaLocal(fecha){
@@ -362,7 +519,7 @@ function renderRanking(contenedorId, ranking){
   cont.innerHTML = ranking.slice(0, 10).map((item, i) => `
     <div class="ranking-item">
       <span class="ranking-pos">${i+1}</span>
-      <span class="ranking-nombre">${item.nombre}</span>
+      <span class="ranking-nombre">${esc(item.nombre)}</span>
       <span class="ranking-cantidad">${item.cantidad}×</span>
     </div>
   `).join('');
@@ -487,18 +644,21 @@ function renderDiasDelMes(porDia){
 // ===================== UTILIDAD COMÚN DE FETCH =====================
 
 async function pedirResumen(parametros){
-  const query = new URLSearchParams(parametros).toString();
-  const respuesta = await fetch(`${URL_SCRIPT}?${query}`, { cache: 'no-store' });
-  if(!respuesta.ok) throw new Error('El servidor no respondió correctamente.');
-  const datos = await respuesta.json();
-  if(datos.error) throw new Error(datos.error);
-  return datos;
+  let desde, hasta;
+  if(parametros.accion === 'reporte_mes'){
+    const [anio, mes] = parametros.mes.split('-').map(Number);
+    desde = parametros.mes + '-01';
+    hasta = parametros.mes + '-' + String(new Date(anio, mes, 0).getDate()).padStart(2, '0');
+  } else {
+    desde = hasta = parametros.fecha || formatoFechaLocal(new Date());
+  }
+  const { data, error } = await sb.rpc('resumen_periodo', { desde: desde, hasta: hasta });
+  if(error) throw new Error(error.message);
+  return data;
 }
 
-// Si ya inició sesión antes en esta pestaña, no le pedimos la clave de nuevo.
-if(sessionStorage.getItem('agape_panel_autenticado') === '1'){
-  mostrarPanel();
-}
+// Si ya había sesión abierta, entra directo (si la cuenta sigue siendo personal).
+verificarPersonalYEntrar();
 </script>
 </body>
 </html>

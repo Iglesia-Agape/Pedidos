@@ -425,6 +425,7 @@
     *{transition-duration:0.01ms !important; animation-duration:0.01ms !important;}
   }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 
@@ -921,6 +922,22 @@ function mostrarToast(msg, accionTexto, accionFn){
 // pedido viene de la tablet del quiosco o del celular de un cliente.
 const URL_CONTADOR_ORDEN = "https://script.google.com/macros/s/AKfycbzJ1uayseIfS2ejKSzQhHdXWQELLZ41bO-42Cfg0QfMpuyxUgMZzlzbjnfq_j9qrx8ixA/exec";
 
+// --- Supabase: guarda el pedido y asigna el número de orden del día ---
+const SUPABASE_URL = "https://onqlrygwoxfsziploetf.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_yTP3B115RtIf8iegvU7k3A_dnJGZayF";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+function construirItemsPedido(){
+  const items = [];
+  for(const id in MENU){
+    const cant = cantidades[id] || 0;
+    if(cant > 0){
+      items.push({ nombre: MENU[id].nombre, detalle: TAMANO_POR_ID[id] || MENU[id].vol || '', cant: cant, precio: MENU[id].precio });
+    }
+  }
+  return items;
+}
+
 async function obtenerSiguienteOrden(){
   const respuesta = await fetch(URL_CONTADOR_ORDEN);
   if(!respuesta.ok) throw new Error("El contador de órdenes no respondió correctamente.");
@@ -1043,41 +1060,29 @@ async function intentarEnviarPedido(detalle, acumulado){
 
   let orden;
   try{
-    orden = await obtenerSiguienteOrden();
-  }catch(e){
-    btn.disabled = false;
-    label.innerHTML = `Confirmar pedido <span class="arrow">→</span>`;
-    mostrarToast("No se pudo asignar tu número de orden.", "Reintentar", () => intentarEnviarPedido(detalle, acumulado));
-    return;
-  }
-
-  const formData = new FormData();
-  formData.append("entry.894611180", detalle);
-  formData.append("entry.1139720569", orden);
-  if(CAMPO_NOMBRE){
-    formData.append(CAMPO_NOMBRE, nombre);
-    formData.append("entry.1093917841", obsTexto);
-  } else {
-    formData.append("entry.1093917841", "Cliente: " + nombre + (obsTexto ? " | " + obsTexto : ""));
-  }
-  formData.append("entry.801011885", totalTexto);
-
-  try{
-    // mode:"no-cors" impide leer si Google aceptó el formulario (limitación
-    // del navegador, no nuestra). Lo que SÍ podemos detectar aquí es un fallo
-    // de red real: sin conexión, DNS, timeout, servidor inalcanzable, etc.
-    await fetch("https://docs.google.com/forms/d/1_XJMvDDZEmWozeLuPPqkpL7ytOV6bg8X5iH1beyeYWE/formResponse", {
-      method: "POST",
-      body: formData,
-      mode: "no-cors"
+    const { data, error } = await sb.rpc('crear_pedido', {
+      p_nombre: nombre, p_items: construirItemsPedido(), p_obs: obsTexto
     });
+    if(error) throw error;
+    orden = data;
   }catch(e){
-    // Falló el envío a nivel de red: no mostramos la pantalla de éxito.
     btn.disabled = false;
     label.innerHTML = `Confirmar pedido <span class="arrow">→</span>`;
     mostrarToast("No se pudo enviar el pedido.", "Reintentar", () => intentarEnviarPedido(detalle, acumulado));
     return;
   }
+
+  // Respaldo temporal en el Google Form/Sheet. Si falla, el cliente no se entera
+  // (el pedido ya quedó guardado en Supabase). Se puede quitar cuando quieras.
+  try{
+    const formData = new FormData();
+    formData.append("entry.894611180", detalle);
+    formData.append("entry.1139720569", orden);
+    formData.append("entry.1093917841", "Cliente: " + nombre + (obsTexto ? " | " + obsTexto : ""));
+    formData.append("entry.801011885", totalTexto);
+    fetch("https://docs.google.com/forms/d/1_XJMvDDZEmWozeLuPPqkpL7ytOV6bg8X5iH1beyeYWE/formResponse",
+      { method: "POST", body: formData, mode: "no-cors" }).catch(() => {});
+  }catch(e){}
 
   document.getElementById('pantalla-pedido').style.display = "none";
   document.getElementById('pantalla-exito').style.display = "flex";
