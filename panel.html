@@ -378,7 +378,8 @@
 <script>
 const SUPABASE_URL = "https://onqlrygwoxfsziploetf.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_yTP3B115RtIf8iegvU7k3A_dnJGZayF";
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Sesión del personal separada de la de los clientes (misma página web, distinta llave de almacenamiento).
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: 'agape-panel-auth' } });
 
 let canalPedidos = null, timerRespaldo = null;
 let pedidosCache = [], filtroEstado = 'pendiente';
