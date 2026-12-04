@@ -442,6 +442,7 @@
   .cuenta-acciones .cuenta-btn{flex:1; padding:13px;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/tarjeta-sellos.js"></script>
 </head>
 <body>
 
@@ -1194,8 +1195,7 @@ async function abrirCuenta(){
     if(t && t.activo){
       const llenos = Math.min(t.sellos, t.requeridos);
       const completa = t.sellos >= t.requeridos;
-      cuerpo = `<div class="cuenta-puntos">${'●'.repeat(llenos)}${'○'.repeat(Math.max(t.requeridos - llenos, 0))}</div>
-        <p><b>${t.sellos} de ${t.requeridos} sellos</b> · Premio: ${escC(t.premio)}</p>
+      cuerpo = `${AgapeTarjeta.html(t)}
         ${completa ? '<p><b>🎁 ¡Tu tarjeta está completa!</b> Pide tu premio en barra.</p>' : ''}
         <p>Para ganar un sello: pide con tu sesión iniciada (mínimo L. ${Number(t.monto_minimo).toFixed(0)} del día) y, cuando te entreguen el pedido, toca el sticker del local con tu celular. Máximo 1 sello por día.</p>`;
     } else {

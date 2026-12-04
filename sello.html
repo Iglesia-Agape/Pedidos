@@ -37,6 +37,7 @@
   .error{color:var(--rojo); font-size:13px; min-height:18px; margin-top:8px;}
   .premio{background:var(--crema-2); border:1.5px dashed var(--caramelo); border-radius:14px; padding:12px; margin-top:14px; font-weight:600;}
 </style>
+<script src="/tarjeta-sellos.js"></script>
 </head>
 <body>
 <div class="card" id="contenido"><div class="icono">☕</div><p>Cargando...</p></div>
@@ -66,12 +67,9 @@ function pintar(icono, titulo, html, claseIcono){
   cont.innerHTML = `<div class="icono ${claseIcono || ''}">${icono}</div><h1>${esc(titulo)}</h1>${html}`;
 }
 
-function tarjetaHtml(t){
-  const llenos = Math.min(t.sellos, t.requeridos);
-  return `<div class="puntos">${'●'.repeat(llenos)}${'○'.repeat(Math.max(t.requeridos - llenos, 0))}</div>
-    <p><b>${t.sellos} de ${t.requeridos} sellos</b></p>
-    ${t.sellos >= t.requeridos ? `<div class="premio">🎁 ¡Tarjeta completa! Pide tu premio en barra:<br>${esc(t.premio)}</div>`
-      : `<p>Premio al completar: ${esc(t.premio)}</p>`}`;
+function tarjetaHtml(t, nuevo){
+  return AgapeTarjeta.html(t, { nuevo: !!nuevo }) +
+    (t.sellos >= t.requeridos ? '<div class="premio">🎁 Pide tu premio en barra</div>' : '');
 }
 
 async function entrarConGoogle(){
@@ -111,7 +109,8 @@ async function iniciar(){
   try{ localStorage.removeItem(CLAVE_CODIGO); }catch(e){}
 
   if(data.ok){
-    pintar('✓', '¡Sello agregado!', tarjetaHtml(data.tarjeta) + '<p>¡Gracias por visitarnos, ' + esc(perfil.nombre.split(' ')[0]) + '!</p>', 'ok');
+    pintar('✓', '¡Sello agregado!', tarjetaHtml(data.tarjeta, true) + '<p>¡Gracias por visitarnos, ' + esc(perfil.nombre.split(' ')[0]) + '!</p>', 'ok');
+    try{ if(navigator.vibrate) setTimeout(function(){ navigator.vibrate([40, 70, 40]); }, 600); }catch(e){}
     return;
   }
   const t = (await sb.rpc('mi_tarjeta')).data;
