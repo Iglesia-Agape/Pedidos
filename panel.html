@@ -385,6 +385,7 @@ let canalPedidos = null, timerRespaldo = null;
 let pedidosCache = [], filtroEstado = 'pendiente';
 let audioCtx = null;
 let rolActual = 'cajero';
+let clienteActual = null, timerClientes = null;
 
 function esc(t){
   return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -441,6 +442,7 @@ async function verificarPersonalYEntrar(){
 async function salirDelPanel(){
   if(canalPedidos){ sb.removeChannel(canalPedidos); canalPedidos = null; }
   clearInterval(timerRespaldo);
+  clearInterval(timerClientes);
   await sb.auth.signOut();
   document.getElementById('pantalla-panel').style.display = 'none';
   document.getElementById('pantalla-clave').style.display = 'flex';
@@ -460,7 +462,9 @@ function mostrarPanel(){
   cargarPedidos();
   suscribirPedidos();
   clearInterval(timerRespaldo);
-  timerRespaldo = setInterval(cargarPedidos, 30000);  // respaldo si se cae la conexión en vivo
+  timerRespaldo = setInterval(cargarPedidos, 30000);
+  clearInterval(timerClientes);
+  timerClientes = setInterval(refrescarClientes, 10000);  // respaldo si se cae la conexión en vivo
   cargarHoy();
 }
 
@@ -699,6 +703,7 @@ function renderDiasDelMes(porDia){
 async function buscarClientes(){
   const errBox = document.getElementById('error-clientes');
   errBox.classList.add('hidden');
+  clienteActual = null;
   const { data, error } = await sb.rpc('buscar_clientes', { p_texto: document.getElementById('buscar-cliente').value });
   if(error){ errBox.innerText = error.message; errBox.classList.remove('hidden'); return; }
   document.getElementById('detalle-cliente').innerHTML = '';
@@ -715,6 +720,7 @@ async function verCliente(uid, mensaje, malo){
   errBox.classList.add('hidden');
   const { data: d, error } = await sb.rpc('detalle_cliente', { p_user: uid });
   if(error || !d){ errBox.innerText = error ? error.message : 'Cliente no encontrado.'; errBox.classList.remove('hidden'); return; }
+  clienteActual = uid;
   document.getElementById('lista-clientes').innerHTML = '';
   const llenos = Math.min(d.sellos, d.requeridos);
   const puntos = '●'.repeat(llenos) + '○'.repeat(Math.max(d.requeridos - llenos, 0));
@@ -763,6 +769,16 @@ async function canjearPremio(uid){
 }
 
 // ===================== VISTA: FIDELIZACIÓN =====================
+
+// Se actualiza solo cada 10 s mientras estés en Clientes (sin borrar lo que estés escribiendo).
+function refrescarClientes(){
+  if(!document.getElementById('vista-clientes').classList.contains('active')) return;
+  const activo = document.activeElement;
+  if(activo && activo.tagName === 'INPUT' && activo.closest('#vista-clientes')) return;
+  const motivo = document.getElementById('sm-motivo');
+  if(motivo && motivo.value) return;
+  if(clienteActual) verCliente(clienteActual); else buscarClientes();
+}
 
 function urlNfc(codigo){ return location.origin + '/sello?c=' + codigo; }
 
