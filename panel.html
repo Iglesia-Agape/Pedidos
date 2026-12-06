@@ -218,6 +218,13 @@
   .msg-ok{color:var(--salvia); font-weight:600; font-size:13.5px; margin:8px 0;}
   .msg-mal{color:var(--rojo); font-weight:600; font-size:13.5px; margin:8px 0;}
   .hist{font-size:13px; color:var(--tostado); margin:6px 0 0; padding-left:18px;}
+  .mn-fila{display:flex; gap:12px; align-items:flex-start;}
+  .mn-foto{width:76px; height:76px; border-radius:14px; background:var(--crema-2); border:1px solid var(--linea); overflow:hidden;
+    display:flex; align-items:center; justify-content:center; font-size:32px; flex:0 0 auto;}
+  .mn-foto img{width:100%; height:100%; object-fit:cover;}
+  .mn-datos{flex:1; min-width:0;}
+  .mn-sec{font-family:'Fraunces',serif; font-size:20px; margin:20px 0 10px; display:flex; justify-content:space-between; align-items:center; gap:10px;}
+  .mn-chk{display:inline-block; margin:6px 16px 6px 0; font-size:13.5px; font-weight:600;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -246,6 +253,7 @@
     <nav class="panel-tabs">
       <button type="button" class="panel-tab active" onclick="cambiarVista('pedidos', this)">Pedidos</button>
       <button type="button" class="panel-tab" onclick="cambiarVista('clientes', this)">Clientes</button>
+      <button type="button" class="panel-tab" onclick="cambiarVista('menu', this)">Menú</button>
       <button type="button" class="panel-tab" id="tab-fidelidad" onclick="cambiarVista('fidelidad', this)">Fidelización</button>
       <button type="button" class="panel-tab" onclick="cambiarVista('hoy', this)">Resumen de hoy</button>
       <button type="button" class="panel-tab" onclick="cambiarVista('dia', this)">Día específico</button>
@@ -276,6 +284,17 @@
       <div id="detalle-cliente"></div>
     </div>
 
+    <!-- VISTA: MENÚ -->
+    <div class="vista" id="vista-menu">
+      <p class="panel-error hidden" id="error-menu"></p>
+      <div id="menu-tienda"></div>
+      <p id="mn-msg"></p>
+      <div class="mn-sec"><span>🍰 Postres</span><button type="button" class="ped-btn" id="btn-nuevo-postre" style="flex:0 0 auto; min-width:0; padding:10px 14px" onclick="nuevoPostre()">+ Agregar postre</button></div>
+      <div id="menu-postres"></div>
+      <div class="mn-sec"><span>☕ Bebidas</span></div>
+      <div id="menu-bebidas"></div>
+    </div>
+
     <!-- VISTA: FIDELIZACIÓN (solo admin) -->
     <div class="vista" id="vista-fidelidad">
       <p class="panel-error hidden" id="error-fid"></p>
@@ -285,6 +304,8 @@
           <input type="number" id="fid-monto" min="0" step="1" class="clave-input texto"></label>
         <label class="fid-campo">Sellos para completar la tarjeta
           <input type="number" id="fid-sellos" min="2" max="50" step="1" class="clave-input texto"></label>
+        <label class="fid-campo">Horas para reclamar el sello después de la entrega
+          <input type="number" id="fid-horas" min="1" max="24" step="1" class="clave-input texto"></label>
         <label class="fid-campo">Premio al completar
           <input type="text" id="fid-premio" maxlength="60" class="clave-input texto"></label>
         <button type="button" class="ped-btn" onclick="guardarFidelidad()">Guardar cambios</button>
@@ -563,6 +584,7 @@ function cambiarVista(nombre, boton){
   document.getElementById('vista-' + nombre).classList.add('active');
   boton.classList.add('active');
   if(nombre === 'fidelidad') cargarFidelidad();
+  if(nombre === 'menu') cargarMenu();
   if(nombre === 'clientes' && !document.getElementById('lista-clientes').innerHTML && !document.getElementById('detalle-cliente').innerHTML) buscarClientes();
 }
 
@@ -791,6 +813,7 @@ async function cargarFidelidad(){
   document.getElementById('fid-monto').value = data.monto_minimo;
   document.getElementById('fid-sellos').value = data.sellos_requeridos;
   document.getElementById('fid-premio').value = data.premio;
+  document.getElementById('fid-horas').value = data.horas_para_sellar;
   document.getElementById('fid-url').value = urlNfc(data.codigo_nfc);
 }
 
@@ -800,7 +823,8 @@ async function guardarFidelidad(){
     p_activo: document.getElementById('fid-activo').checked,
     p_monto: Number(document.getElementById('fid-monto').value),
     p_sellos: parseInt(document.getElementById('fid-sellos').value, 10),
-    p_premio: document.getElementById('fid-premio').value });
+    p_premio: document.getElementById('fid-premio').value,
+    p_horas: parseInt(document.getElementById('fid-horas').value, 10) });
   msg.className = error ? 'msg-mal' : 'msg-ok';
   msg.innerText = error ? error.message : 'Cambios guardados ✔';
 }
@@ -816,6 +840,141 @@ async function rotarCodigo(){
   const { data, error } = await sb.rpc('rotar_codigo_nfc');
   if(error){ alert(error.message); return; }
   document.getElementById('fid-url').value = urlNfc(data);
+}
+
+
+// ===================== VISTA: MENÚ =====================
+let menuCache = [];
+
+function avisoMenu(texto, malo){
+  const m = document.getElementById('mn-msg');
+  m.className = malo ? 'msg-mal' : 'msg-ok';
+  m.innerText = texto;
+  if(!malo) setTimeout(() => { if(m.innerText === texto) m.innerText = ''; }, 3000);
+}
+
+async function cargarMenu(){
+  const errBox = document.getElementById('error-menu');
+  errBox.classList.add('hidden');
+  const [m, t] = await Promise.all([sb.rpc('listar_menu'), sb.rpc('menu_publico')]);
+  if(m.error){ errBox.innerText = m.error.message; errBox.classList.remove('hidden'); return; }
+  menuCache = m.data;
+  renderTienda((t.data && t.data.tienda) || { abierto: true, mensaje: '' });
+  document.getElementById('btn-nuevo-postre').style.display = rolActual === 'admin' ? '' : 'none';
+  renderMenu();
+}
+
+function renderTienda(t){
+  document.getElementById('menu-tienda').innerHTML = `
+    <div class="ped-card ${t.abierto ? 'entregado' : 'pendiente'}" style="opacity:1">
+      <b>${t.abierto ? '🟢 Tienda abierta' : '🔴 Tienda cerrada'}</b>
+      <p class="ped-det" style="margin:6px 0 10px">${t.abierto ? 'Los clientes pueden hacer pedidos.' : 'Los clientes ven un aviso y no pueden pedir.'}</p>
+      <input type="text" id="tienda-msg" class="clave-input texto" maxlength="120" placeholder="Mensaje para los clientes (opcional)" value="${esc(t.mensaje)}">
+      <div class="ped-acciones" style="margin-top:10px">
+        <button type="button" class="ped-btn ${t.abierto ? 'peligro' : ''}" onclick="setTienda(${!t.abierto})">${t.abierto ? 'Cerrar tienda' : 'Abrir tienda'}</button>
+      </div>
+    </div>`;
+}
+
+async function setTienda(abierto){
+  const { error } = await sb.rpc('set_tienda', { p_abierto: abierto, p_mensaje: document.getElementById('tienda-msg').value });
+  if(error) alert(error.message);
+  cargarMenu();
+}
+
+function filaProducto(p){
+  const admin = rolActual === 'admin', postre = p.categoria === 'postres';
+  const nombre = (admin && postre)
+    ? `<input type="text" id="mn-nombre-${p.id}" class="clave-input texto" maxlength="60" placeholder="Nombre del postre" value="${esc(p.nombre)}">`
+    : `<div class="ped-nombre">${esc(p.nombre)} ${p.vol ? `<span class="ped-det">${esc(p.vol)}</span>` : ''}</div>`;
+  const precio = admin
+    ? `<label class="fid-campo" style="margin:10px 0 0">Precio (L.)<input type="number" id="mn-precio-${p.id}" min="0" max="2000" step="1" class="clave-input texto" value="${Number(p.precio)}"></label>`
+    : `<div class="ped-total" style="margin:6px 0 0">L. ${Number(p.precio).toFixed(2)}</div>`;
+  const foto = (admin && postre)
+    ? `<div><div class="mn-foto">${p.img ? `<img src="${esc(p.img)}" alt="">` : '🍰'}</div>
+         <label class="ped-btn sec" style="display:block; margin-top:6px; padding:7px; font-size:12px; text-align:center">Foto<input type="file" accept="image/*" hidden onchange="subirFoto('${p.id}', this)"></label></div>` : '';
+  const visible = admin ? `<label class="mn-chk"><input type="checkbox" id="mn-vis-${p.id}" ${p.visible ? 'checked' : ''}> Visible</label>` : '';
+  const acciones = admin ? `<div class="ped-acciones" style="margin-top:8px">
+      <button type="button" class="ped-btn" onclick="guardarProd('${p.id}')">Guardar</button>
+      ${postre ? `<button type="button" class="ped-btn peligro" onclick="borrarProd('${p.id}')">Borrar</button>` : ''}</div>` : '';
+  return `<div class="ped-card ${p.disponible ? '' : 'cancelado'}" style="opacity:1"><div class="mn-fila">${foto}
+    <div class="mn-datos">${nombre}${precio}
+      <label class="mn-chk"><input type="checkbox" id="mn-ago-${p.id}" ${p.disponible ? '' : 'checked'} onchange="agotadoRapido('${p.id}', this.checked)"> Agotado</label>${visible}
+      ${acciones}</div></div></div>`;
+}
+
+function renderMenu(){
+  const postres = menuCache.filter(p => p.categoria === 'postres');
+  document.getElementById('menu-postres').innerHTML = postres.length ? postres.map(filaProducto).join('')
+    : '<div class="ranking-vacio">Aún no hay postres. Toca "+ Agregar postre".</div>';
+  document.getElementById('menu-bebidas').innerHTML = menuCache.filter(p => p.categoria !== 'postres').map(filaProducto).join('');
+}
+
+async function agotadoRapido(id, agotado){
+  const { error } = await sb.rpc('marcar_agotado', { p_id: id, p_agotado: agotado });
+  if(error){ avisoMenu(error.message, true); } else { avisoMenu(agotado ? 'Marcado como agotado ✔' : 'Disponible de nuevo ✔'); }
+  cargarMenu();
+}
+
+async function guardarProd(id, imgNueva){
+  const p = menuCache.find(x => x.id === id);
+  if(!p) return;
+  const el = suf => document.getElementById('mn-' + suf + '-' + id);
+  const { error } = await sb.rpc('guardar_producto', {
+    p_id: id,
+    p_nombre: el('nombre') ? el('nombre').value : p.nombre,
+    p_precio: Number(el('precio').value),
+    p_visible: el('vis').checked,
+    p_disponible: !el('ago').checked,
+    p_img: imgNueva || p.img || null });
+  if(error){ avisoMenu(error.message, true); return; }
+  avisoMenu('Guardado ✔');
+  cargarMenu();
+}
+
+async function nuevoPostre(){
+  const { error } = await sb.rpc('guardar_producto', { p_id: null, p_nombre: 'Nuevo postre', p_precio: 0, p_visible: false, p_disponible: true, p_img: null });
+  if(error){ avisoMenu(error.message, true); return; }
+  avisoMenu('Postre creado: ponle nombre, precio y foto, y márcalo como visible.');
+  cargarMenu();
+}
+
+async function borrarProd(id){
+  if(!confirm('¿Borrar este postre del menú? Los pedidos anteriores no se afectan.')) return;
+  const { error } = await sb.rpc('borrar_producto', { p_id: id });
+  if(error){ avisoMenu(error.message, true); return; }
+  cargarMenu();
+}
+
+// Reduce la foto (máx. 900 px, JPEG) para que cargue rápido y no gaste el espacio gratis.
+function reducirImagen(archivo, max){
+  return new Promise((ok, mal) => {
+    const img = new Image(), url = URL.createObjectURL(archivo);
+    img.onload = () => {
+      const r = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? ok(b) : mal(new Error('No se pudo procesar la imagen')), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => mal(new Error('Imagen no válida'));
+    img.src = url;
+  });
+}
+
+async function subirFoto(id, input){
+  const archivo = input.files[0];
+  if(!archivo) return;
+  try{
+    avisoMenu('Subiendo foto...');
+    const blob = await reducirImagen(archivo, 900);
+    const ruta = id + '-' + Date.now() + '.jpg';
+    const { error } = await sb.storage.from('menu').upload(ruta, blob, { contentType: 'image/jpeg' });
+    if(error) throw error;
+    await guardarProd(id, sb.storage.from('menu').getPublicUrl(ruta).data.publicUrl);
+  }catch(e){
+    avisoMenu('No se pudo subir la foto: ' + e.message, true);
+  }
 }
 
 // ===================== UTILIDAD COMÚN DE FETCH =====================

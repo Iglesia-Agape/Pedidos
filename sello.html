@@ -41,6 +41,7 @@
 </head>
 <body>
 <div class="card" id="contenido"><div class="icono">☕</div><p>Cargando...</p></div>
+<p style="position:fixed; bottom:14px; left:0; right:0; text-align:center; font-size:13px;"><a href="https://www.instagram.com/agape_coffeehn/" target="_blank" rel="noopener" style="color:var(--tostado); text-decoration:none; font-weight:600;">Síguenos en Instagram @agape_coffeehn</a></p>
 
 <script>
 const SUPABASE_URL = "https://onqlrygwoxfsziploetf.supabase.co";
@@ -120,6 +121,8 @@ async function iniciar(){
     consumo:  ['🧾', 'Aún no podemos sellar',
       `<p>Para ganar el sello necesitas un pedido <b>entregado hoy</b> de al menos <b>L. ${Number(data.minimo).toFixed(0)}</b> hecho con tu sesión iniciada. Llevas L. ${Number(data.consumo).toFixed(0)}.</p>
        <p>Si ya compraste y no se ve reflejado, avísanos en barra.</p>`],
+    tarde:    ['⏳', 'Pasó el tiempo para sellar',
+      `<p>El sello se puede reclamar hasta <b>${Number(data.horas)} horas</b> después de que te entreguen tu pedido. Avísanos en barra y te lo damos manualmente.</p>`],
     codigo:   ['🚫', 'Sticker no válido', '<p>Este sticker ya no está activo. Avísanos en barra y lo revisamos.</p>'],
     inactivo: ['⏸️', 'Sellos en pausa', '<p>El programa de sellos está pausado por ahora.</p>'],
     perfil:   ['👋', 'Falta tu registro', '<p>Recarga la página para completar tu registro.</p>']

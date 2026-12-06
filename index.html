@@ -440,6 +440,16 @@
   .cuenta-check input{margin-top:3px;}
   .cuenta-acciones{display:flex; gap:10px; margin-top:16px;}
   .cuenta-acciones .cuenta-btn{flex:1; padding:13px;}
+  /* ===== INSTAGRAM, AGOTADOS, TIENDA CERRADA ===== */
+  .brand-right{display:flex; align-items:center; gap:10px;}
+  .ig-link{width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,.1); color:var(--caramelo); flex:0 0 auto;}
+  .product-card.agotado{opacity:.55;}
+  .product-card.agotado .btn-qty{pointer-events:none; opacity:.4;}
+  .agotado-tag{display:inline-block; margin-top:6px; padding:4px 12px; border-radius:999px; background:var(--rojo); color:#fff;
+    font-size:12px; font-weight:700; font-family:'Inter',sans-serif;}
+  .aviso-cerrado{display:none; background:var(--rojo); color:#fff; padding:12px 16px; font-size:14px; font-weight:600; text-align:center;}
+  .aviso-cerrado.show{display:block;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/tarjeta-sellos.js"></script>
@@ -456,19 +466,20 @@
           <span>Quiosco de pedidos</span>
         </div>
       </div>
-      <button class="cart-pill" type="button" onclick="abrirResumenPedido()" aria-label="Ver resumen de tu pedido">
+      <div class="brand-right"><a class="ig-link" href="https://www.instagram.com/agape_coffeehn/" target="_blank" rel="noopener" aria-label="Instagram de Ágape Coffee"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a><button class="cart-pill" type="button" onclick="abrirResumenPedido()" aria-label="Ver resumen de tu pedido">
         <span>L. <span id="cart-total">0.00</span></span>
         <span class="cart-count" id="cart-count">0</span>
-      </button>
+      </button></div>
     </div>
     <nav class="tabs">
-      <button class="tab-btn active" onclick="mostrarSeccion('comida', this)"><span class="tab-emoji">🍔</span>Comida</button>
+      <button class="tab-btn active" onclick="mostrarSeccion('comida', this)"><span class="tab-emoji">🍰</span>Postres</button>
       <button class="tab-btn" onclick="mostrarSeccion('calientes', this)"><span class="tab-emoji">☕</span>Bebidas Calientes</button>
       <button class="tab-btn" onclick="mostrarSeccion('heladas', this)"><span class="tab-emoji">🥤</span>Bebidas Frías</button>
     </nav>
   </header>
 
   <div class="cuenta-bar" id="cuenta-bar"></div>
+  <div class="aviso-cerrado" id="aviso-cerrado"></div>
 
   <main>
     <div id="comida" class="seccion-productos active menu-container"></div>
@@ -548,18 +559,9 @@
 </div>
 
 <script>
-// El menú de Comida se carga dinámicamente desde menu-comida.json (así Ágape
-// puede agregar/quitar platillos cada domingo sin tocar código). Si por algún
-// motivo ese archivo no carga (error de red, JSON mal formado, etc.), usamos
-// este menú de respaldo para que la sección de Comida nunca se vea vacía.
-const MENU_COMIDA_RESPALDO = [
-    { id: 'p_baleada',   nombre: 'Baleadas', precio: 60,  disponible: true, categoria: 'platillo', img: 'placeholder-comida.jpg' },
-    { id: 'p_nachos',    nombre: 'Nachos',   precio: 80,  disponible: true, categoria: 'platillo', img: 'placeholder-comida.jpg' },
-    { id: 'p_burrita',   nombre: 'Burritas', precio: 70,  disponible: true, categoria: 'platillo', img: 'placeholder-comida.jpg' },
-    { id: 'p_almuerzo1', nombre: 'Pollo, Arroz y Ensalada Verde',        precio: 140, disponible: true, categoria: 'almuerzo', img: 'placeholder-comida.jpg' },
-    { id: 'p_almuerzo2', nombre: 'Chuleta Ahumada, Arroz y Ensalada',    precio: 145, disponible: true, categoria: 'almuerzo', img: 'placeholder-comida.jpg' },
-    { id: 'p_almuerzo3', nombre: 'Carne Asada, Arroz, Frijoles y Queso', precio: 150, disponible: true, categoria: 'almuerzo', img: 'placeholder-comida.jpg' }
-];
+let TIENDA = { abierto: true, mensaje: '' };
+window.POSTRES_SERVIDOR = [];
+const IMG_POSTRE = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="#F1E6D2"/><text x="150" y="185" font-size="120" text-anchor="middle">🍰</text></svg>');
 
 const MENU = {
     'c_ame8': { nombre: 'Americano', precio: 35, img: 'americano.jpg', cat: 'calientes', sizes:{'8oz':35,'12oz':40}, sizeGroup:'card_americano' },
@@ -623,8 +625,14 @@ Object.values(RELACION_TAMANOS).forEach(grupo => {
   Object.entries(grupo).forEach(([tamano, id]) => { TAMANO_POR_ID[id] = tamano; });
 });
 
+function renderAgotadaCard(cardId, item){
+  return `<div class="product-card agotado" id="${cardId}"><div class="product-img-wrap"><img class="product-img" src="${item.img}" alt="${item.nombre}" loading="lazy"></div><h3 class="pname">${item.nombre}</h3><div class="agotado-tag">Agotado</div></div>`;
+}
+
 function renderSizeCard(sizeGroup, baseId){
   const item = MENU[baseId];
+  if(item.oculto) return '';
+  if(item.agotado) return renderAgotadaCard(sizeGroup, item);
   const sizeEntries = Object.entries(item.sizes);
   const ids = sizeEntries.map(([sz]) => RELACION_TAMANOS[sizeGroup][sz]);
   const sizeBtns = sizeEntries.map(([sz, price], i) =>
@@ -649,70 +657,69 @@ function renderSizeCard(sizeGroup, baseId){
 
 function renderSimpleCard(id){
   const item = MENU[id];
+  if(item.oculto) return '';
   return `
-    <div class="product-card" id="card_${id}">
+    <div class="product-card${item.agotado ? ' agotado' : ''}" id="card_${id}">
       <div class="qty-flag" id="flag_${id}">0</div>
       <div class="product-img-wrap"><img class="product-img" src="${item.img}" alt="${item.nombre}" loading="lazy"></div>
       <h3 class="pname"><span class="pname-text">${item.nombre}</span>${item.vol ? `<span class="vol-tag">${item.vol}</span>` : ''}</h3>
-      <div class="price-tag">L. ${item.precio.toFixed(2)}</div>
+      <div class="price-tag">L. ${item.precio.toFixed(2)}</div>${item.agotado ? '<div class="agotado-tag">Agotado</div>' : ''}
       <div class="controls">
-        <button type="button" class="btn-qty minus" onclick="cambiarSimple('${id}', -1)">−</button>
+        <button type="button" class="btn-qty minus" onclick="cambiarSimple('${id}', -1)" ${item.agotado ? 'disabled' : ''}>−</button>
         <span class="qty-display" id="${id}">0</span>
-        <button type="button" class="btn-qty" onclick="cambiarSimple('${id}', 1)">+</button>
+        <button type="button" class="btn-qty" onclick="cambiarSimple('${id}', 1)" ${item.agotado ? 'disabled' : ''}>+</button>
       </div>
     </div>`;
 }
 
-async function obtenerMenuComida(){
+function contarOpciones(cont){
+  const n = cont.querySelectorAll('.product-card').length;
+  const c = cont.querySelector('.section-count');
+  if(c) c.innerText = n + (n === 1 ? ' opción' : ' opciones');
+}
+
+async function cargarMenuServidor(){
   try{
-    const respuesta = await fetch('./menu-comida.json', { cache: 'no-store' });
-    if(!respuesta.ok) throw new Error('No se pudo leer menu-comida.json');
-    const datos = await respuesta.json();
-    if(!datos || !Array.isArray(datos.productos)) throw new Error('Formato inesperado en menu-comida.json');
-    return datos.productos;
+    const { data, error } = await sb.rpc('menu_publico');
+    if(error || !data) throw (error || new Error('sin datos'));
+    TIENDA = data.tienda || TIENDA;
+    const porId = {};
+    data.productos.forEach(p => { porId[p.id] = p; });
+
+    // Bebidas: precio, agotado y visibilidad vienen de la base de datos.
+    Object.keys(MENU).forEach(id => {
+      const it = MENU[id], p = porId[id];
+      if(!p){ it.oculto = true; return; }
+      it.oculto = false; it.precio = Number(p.precio); it.agotado = !p.disponible;
+    });
+    // Bebidas con tamaños: solo se ofrecen los tamaños visibles y no agotados.
+    Object.values(RELACION_TAMANOS).forEach(grupo => {
+      const ids = Object.values(grupo), base = MENU[ids[0]];
+      const visibles = Object.entries(grupo).filter(([sz, id]) => MENU[id] && !MENU[id].oculto);
+      base.oculto = visibles.length === 0;
+      base.sizes = {};
+      visibles.forEach(([sz, id]) => { if(!MENU[id].agotado) base.sizes[sz] = MENU[id].precio; });
+      base.agotado = !base.oculto && Object.keys(base.sizes).length === 0;
+    });
+    window.POSTRES_SERVIDOR = data.productos.filter(p => p.categoria === 'postres');
   }catch(e){
-    console.warn('Usando menú de Comida de respaldo porque:', e.message);
-    return MENU_COMIDA_RESPALDO;
+    console.warn('No se pudo leer el menú del servidor:', e && e.message);
   }
 }
 
-async function buildComida(){
+function buildComida(){
   const cont = document.getElementById('comida');
-  const productos = await obtenerMenuComida();
-
-  // Inyectar cada producto disponible en el MENU global, para que toda la
-  // lógica existente de cantidades/carrito/total funcione sin cambios.
-  const platillos = [];
-  const almuerzos = [];
-  productos.forEach(p => {
-    if(p.disponible === false) return; // se puede "ocultar" sin borrar la fila
-    MENU[p.id] = {
-      nombre: p.nombre,
-      precio: p.precio,
-      img: p.img || 'placeholder-comida.jpg',
-      cat: 'comida'
-    };
+  const lista = window.POSTRES_SERVIDOR || [];
+  lista.forEach(p => {
+    MENU[p.id] = { nombre: p.nombre, precio: Number(p.precio), img: p.img || IMG_POSTRE, cat: 'comida', agotado: !p.disponible };
     if(typeof cantidades[p.id] === 'undefined') cantidades[p.id] = 0;
-    (p.categoria === 'almuerzo' ? almuerzos : platillos).push(p.id);
   });
-
-  const total = platillos.length + almuerzos.length;
-  let html = `<div class="section-intro"><h2>Comida</h2><span class="section-count">${total} opciones</span></div>`;
-
-  if(total === 0){
-    html += `<p style="grid-column:1/-1; color:var(--tostado); font-family:'Inter',sans-serif;">
-      No hay platillos disponibles por el momento. Vuelve pronto 🙂
-    </p>`;
-  } else {
-    html += platillos.map(renderSimpleCard).join('');
-    if(almuerzos.length > 0){
-      html += `<div class="row-titulo"><h3>🍲 Almuerzos</h3></div>`;
-      html += almuerzos.map(renderSimpleCard).join('');
-    }
-  }
-
+  let html = `<div class="section-intro"><h2>Postres</h2><span class="section-count"></span></div>`;
+  html += lista.length ? lista.map(p => renderSimpleCard(p.id)).join('')
+    : `<p style="grid-column:1/-1; color:var(--tostado); font-family:'Inter',sans-serif;">Pronto tendremos postres nuevos 🍰</p>`;
   cont.innerHTML = html;
-  calcularTotalGeneral();
+  contarOpciones(cont);
+  if(!lista.length) cont.querySelector('.section-count').innerText = '';
 }
 
 function buildCalientes(){
@@ -730,7 +737,7 @@ function buildCalientes(){
   html += renderSizeCard('card_chocolate', 'c_cho8');
   html += renderSimpleCard('c_te12');
   html += renderSimpleCard('c_tis12');
-  cont.innerHTML = html;
+  cont.innerHTML = html; contarOpciones(cont);
 }
 
 function buildHeladas(){
@@ -738,12 +745,24 @@ function buildHeladas(){
   const ids = ['f_bat_fre','f_bat_ban','f_bat_cho','f_sm_man','f_sm_fre','f_sm_mv','f_sm_ma','f_sm_pc','f_sm_san','f_sm_mar','f_sm_lfm','f_lim50','f_fr_oreo','f_ic_lat','f_ic_car','f_ic_or','f_chai','f_te','f_jug','f_gran'];
   let html = `<div class="section-intro"><h2>Bebidas Frías</h2><span class="section-count">${ids.length} opciones</span></div>`;
   html += ids.map(renderSimpleCard).join('');
-  cont.innerHTML = html;
+  cont.innerHTML = html; contarOpciones(cont);
 }
 
-buildComida();
-buildCalientes();
-buildHeladas();
+function aplicarEstadoTienda(){
+  const av = document.getElementById('aviso-cerrado');
+  av.innerText = TIENDA.abierto ? '' : ('Estamos cerrados por ahora.' + (TIENDA.mensaje ? ' ' + TIENDA.mensaje : ''));
+  av.classList.toggle('show', !TIENDA.abierto);
+  calcularTotalGeneral();
+}
+
+async function iniciarMenu(){
+  await cargarMenuServidor();
+  buildComida();
+  buildCalientes();
+  buildHeladas();
+  aplicarEstadoTienda();
+}
+setTimeout(iniciarMenu, 0);  // espera a que termine de cargar todo el script
 
 function mostrarSeccion(seccionId, boton){
   document.querySelectorAll('.seccion-productos').forEach(s => s.classList.remove('active'));
@@ -795,16 +814,17 @@ function calcularTotalGeneral(){
 
   const btn = document.getElementById('btn-confirm');
   const label = document.getElementById('confirm-label');
-  if(items > 0){
+  if(items > 0 && TIENDA.abierto){
     btn.disabled = false;
     label.innerHTML = `Confirmar pedido <span class="arrow">→</span>`;
   } else {
     btn.disabled = true;
-    label.innerText = 'Selecciona al menos un producto';
+    label.innerText = (items > 0 && !TIENDA.abierto) ? 'Cerrado por ahora' : 'Selecciona al menos un producto';
   }
 }
 
 function cambiarSimple(id, valor){
+  if(valor > 0 && MENU[id] && MENU[id].agotado) return;
   const elemento = document.getElementById(id);
   if(!elemento) return;
   let nuevo = (cantidades[id]||0) + valor;
@@ -828,6 +848,7 @@ function cambiarConTamano(cardId, valor){
   const botonSeleccionado = tarjeta.querySelector('.size-btn.selected');
   const tamanoActivo = botonSeleccionado.innerText;
   const idReal = RELACION_TAMANOS[cardId][tamanoActivo];
+  if(valor > 0 && MENU[idReal].agotado) return;
 
   let nuevo = (cantidades[idReal]||0) + valor;
   nuevo = nuevo < 0 ? 0 : nuevo;
@@ -956,7 +977,7 @@ function construirItemsPedido(){
   for(const id in MENU){
     const cant = cantidades[id] || 0;
     if(cant > 0){
-      items.push({ nombre: MENU[id].nombre, detalle: TAMANO_POR_ID[id] || MENU[id].vol || '', cant: cant, precio: MENU[id].precio });
+      items.push({ id: id, cant: cant });
     }
   }
   return items;
@@ -1092,7 +1113,8 @@ async function intentarEnviarPedido(detalle, acumulado){
   }catch(e){
     btn.disabled = false;
     label.innerHTML = `Confirmar pedido <span class="arrow">→</span>`;
-    mostrarToast("No se pudo enviar el pedido.", "Reintentar", () => intentarEnviarPedido(detalle, acumulado));
+    const msg = (e && e.message && e.message.indexOf('AGAPE:') === 0) ? e.message.slice(6).trim() : "No se pudo enviar el pedido.";
+    mostrarToast(msg, "Reintentar", () => intentarEnviarPedido(detalle, acumulado));
     return;
   }
 
