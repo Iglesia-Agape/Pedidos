@@ -517,8 +517,7 @@ function suscribirPedidos(){
 
 async function cargarPedidos(){
   const errBox = document.getElementById('error-pedidos');
-  const { data, error } = await sb.from('pedidos').select('*')
-    .eq('fecha', formatoFechaLocal(new Date())).order('numero', { ascending: true });
+  const { data, error } = await sb.rpc('pedidos_del_dia', { p_fecha: formatoFechaLocal(new Date()) });
   if(error){
     errBox.innerText = 'No se pudieron cargar los pedidos: ' + error.message;
     errBox.classList.remove('hidden');
@@ -559,8 +558,13 @@ function renderPedidos(){
     } else {
       acciones = `<button class="ped-btn sec" onclick="cambiarEstado(${p.id},'pendiente')">Reabrir</button>`;
     }
+    const cuentaHtml = p.cuenta_nombre
+      ? `<div class="ped-det" style="margin-bottom:8px">👤 Cuenta: <b>${esc(p.cuenta_nombre)}</b> · ${esc(p.cuenta_email)}</div>`
+      : (p.user_id ? '<div class="ped-det" style="margin-bottom:8px">👤 Con cuenta (registro incompleto)</div>'
+                   : '<div class="ped-det" style="margin-bottom:8px">Sin cuenta (invitado)</div>');
     return `<div class="ped-card ${p.estado}">
       <div class="ped-top"><span class="ped-num">#${esc(p.numero)}</span><span class="ped-nombre">${esc(p.cliente_nombre)}</span><span class="ped-hora">${hora}</span></div>
+      ${cuentaHtml}
       <ul class="ped-items">${items}</ul>
       ${p.observaciones ? `<div class="ped-obs">📝 ${esc(p.observaciones)}</div>` : ''}
       <div class="ped-total">Total: L. ${Number(p.total).toFixed(2)}</div>
@@ -758,6 +762,10 @@ async function verCliente(uid, mensaje, malo){
   const hoyTxt = formatoFechaLocal(new Date());
   const minTxt = formatoFechaLocal(new Date(Date.now() - 30 * 86400000));
   const sellos = d.ultimos_sellos.map(s => `<li>${esc(s.fecha)} · ${s.origen === 'nfc' ? 'NFC' : 'Manual: ' + esc(s.motivo)}</li>`).join('');
+  const pedidos = d.ultimos_pedidos.map(o => `<li style="margin-bottom:8px">#${esc(o.numero)} · ${esc(o.fecha)} · L. ${Number(o.total).toFixed(2)} · ${esc(o.estado)}
+      <br><span class="ped-det">${esc(o.resumen)}</span>
+      ${o.sello ? ' <b style="color:var(--salvia)">✔ con sello</b>'
+        : (o.estado === 'entregado' ? ` <button type="button" class="btn-mini" onclick="darSelloPedido('${d.user_id}', '${esc(o.fecha)}', ${Number(o.numero)})">Dar sello</button>` : '')}</li>`).join('');
   const canjes = d.ultimos_canjes.map(c => `<li>${esc(c.fecha)} · ${esc(c.premio)}</li>`).join('');
   document.getElementById('detalle-cliente').innerHTML = `
     <button type="button" class="ped-btn sec" style="margin-bottom:12px" onclick="buscarClientes()">← Volver a la lista</button>
@@ -778,6 +786,9 @@ async function verCliente(uid, mensaje, malo){
       <button type="button" class="ped-btn" onclick="darSelloManual('${d.user_id}')">Dar sello</button>
     </div>
     <div class="ped-card">
+      <b>Pedidos recientes con su cuenta</b><ul class="hist">${pedidos || '<li>Aún no tiene pedidos hechos con su cuenta</li>'}</ul>
+    </div>
+    <div class="ped-card">
       <b>Últimos sellos</b><ul class="hist">${sellos || '<li>Aún no tiene sellos</li>'}</ul>
       <b style="display:block;margin-top:12px">Premios canjeados</b><ul class="hist">${canjes || '<li>Ninguno todavía</li>'}</ul>
     </div>`;
@@ -789,6 +800,13 @@ async function darSelloManual(uid){
   if(error) return verCliente(uid, error.message, true);
   if(!data.ok) return verCliente(uid, data.motivo, true);
   verCliente(uid, 'Sello agregado ✔');
+}
+
+async function darSelloPedido(uid, fecha, numero){
+  const { data, error } = await sb.rpc('sello_manual', { p_user: uid, p_fecha: fecha, p_motivo: 'Pedido #' + numero + ' del ' + fecha });
+  if(error) return verCliente(uid, error.message, true);
+  if(!data.ok) return verCliente(uid, data.motivo, true);
+  verCliente(uid, 'Sello agregado por el pedido #' + numero + ' ✔');
 }
 
 async function canjearPremio(uid){

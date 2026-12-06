@@ -450,6 +450,18 @@
     font-size:12px; font-weight:700; font-family:'Inter',sans-serif;}
   .aviso-cerrado{display:none; background:var(--rojo); color:#fff; padding:12px 16px; font-size:14px; font-weight:600; text-align:center;}
   .aviso-cerrado.show{display:block;}
+  /* ===== ESTADO DEL PEDIDO / MIS PEDIDOS ===== */
+  .pedido-activo{display:none; align-items:center; justify-content:space-between; gap:10px; padding:12px 16px; font-size:14px;
+    font-weight:600; background:var(--crema-2); color:var(--espresso); border-bottom:1px solid var(--linea);}
+  .pedido-activo.show{display:flex;}
+  .pedido-activo.listo{background:var(--salvia); color:#fff;}
+  .pedido-activo.cancelado{background:var(--rojo); color:#fff;}
+  .pedido-activo button{border:none; background:transparent; color:inherit; font-size:22px; line-height:1; cursor:pointer;}
+  .estado-pedido{margin:12px 0; padding:12px 14px; border-radius:14px; background:var(--crema-2); font-weight:700; color:var(--espresso);}
+  .estado-pedido.listo{background:var(--salvia); color:#fff;}
+  .estado-pedido.cancelado{background:var(--rojo); color:#fff;}
+  .mp-item{border:1px solid var(--linea); border-radius:14px; padding:12px; margin:10px 0; text-align:left; font-size:14px;}
+  .mp-det{font-size:13px; color:var(--tostado); margin:4px 0 10px;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/tarjeta-sellos.js"></script>
@@ -480,6 +492,7 @@
 
   <div class="cuenta-bar" id="cuenta-bar"></div>
   <div class="aviso-cerrado" id="aviso-cerrado"></div>
+  <div class="pedido-activo" id="pedido-activo"></div>
 
   <main>
     <div id="comida" class="seccion-productos active menu-container"></div>
@@ -523,6 +536,7 @@
     <p class="exito-nombre" id="exito-nombre"></p>
     <p class="sub">Tu número de orden es</p>
     <div class="numero-orden" id="num-orden">#--</div>
+    <div class="estado-pedido" id="exito-estado"></div>
     <p class="tiempo-estimado">⏱ Tiempo estimado: 5-10 minutos</p>
     <p class="nota">Por favor espera que llamen tu número en barra.</p>
     <p class="nota" id="exito-sello"></p>
@@ -1137,6 +1151,7 @@ async function intentarEnviarPedido(detalle, acumulado){
   document.getElementById('exito-sello').innerText = (cuentaPerfil && cuentaTarjeta && cuentaTarjeta.activo)
     ? '☕ Cuando recibas tu pedido, toca el sticker del local con tu celular para ganar tu sello.' : '';
   window.scrollTo(0,0);
+  empezarSeguimiento(orden, nombre);
 
   // El cliente ahora tiene un botón para continuar cuando quiera; este
   // timeout es solo un respaldo por si simplemente se aleja sin tocar nada.
@@ -1240,6 +1255,7 @@ async function abrirCuenta(){
       cuerpo = '<p>El programa de sellos está pausado por ahora.</p>';
     }
     panel.innerHTML = `<h2>Hola, ${escC(cuentaPerfil.nombre)}</h2><p style="margin:0 0 4px; font-size:12.5px">Entraste con: <b>${escC(session.user.email)}</b></p>${cuerpo}
+      <button type="button" class="cuenta-btn sec" style="width:100%; margin-top:10px" onclick="abrirMisPedidos()">🧾 Mis pedidos</button>
       <div class="cuenta-acciones">
         <button type="button" class="cuenta-btn sec" onclick="cerrarSesionCliente()">Cerrar sesión</button>
         <button type="button" class="cuenta-btn" onclick="cerrarCuenta()">Listo</button>
@@ -1256,6 +1272,120 @@ async function guardarPerfilCliente(){
   if(error){ err.innerText = 'No se pudo guardar: ' + error.message; return; }
   await refrescarCuenta();
   abrirCuenta();
+}
+
+// ===================== ESTADO DEL PEDIDO (en vivo) =====================
+const CLAVE_SEGUIMIENTO = 'agape_pedido_activo';
+let seguimiento = null, timerSeguimiento = null, estadoPrevio = null, bannerOculto = false;
+const TEXTO_ESTADO = {
+  pendiente: ['👨‍🍳', 'Preparando tu pedido'],
+  listo: ['🔔', '¡Tu pedido está listo! Pasa a recogerlo'],
+  entregado: ['✔️', 'Pedido entregado. ¡Gracias!'],
+  cancelado: ['⚠️', 'Pedido cancelado. Pregunta en barra'] };
+
+function pintarEstado(estado){
+  const t = TEXTO_ESTADO[estado];
+  if(!t || !seguimiento) return;
+  const banner = document.getElementById('pedido-activo');
+  if(!bannerOculto){
+    banner.className = 'pedido-activo show ' + estado;
+    banner.innerHTML = `<span>${t[0]} Pedido #${escC(seguimiento.numero)}: ${t[1]}</span><button type="button" aria-label="Cerrar aviso" onclick="ocultarBanner()">×</button>`;
+  }
+  const ex = document.getElementById('exito-estado');
+  ex.className = 'estado-pedido ' + estado;
+  ex.innerText = t[0] + ' ' + t[1];
+}
+
+function ocultarBanner(){ bannerOculto = true; document.getElementById('pedido-activo').className = 'pedido-activo'; }
+
+function detenerSeguimiento(){
+  clearInterval(timerSeguimiento); timerSeguimiento = null; seguimiento = null;
+  try{ localStorage.removeItem(CLAVE_SEGUIMIENTO); }catch(e){}
+}
+
+async function consultarEstado(){
+  if(!seguimiento || document.hidden) return;
+  const { data, error } = await sb.rpc('estado_pedido', { p_numero: seguimiento.numero, p_nombre: seguimiento.nombre });
+  if(error || !seguimiento) return;
+  if(!data){ detenerSeguimiento(); ocultarBanner(); return; }   // otro día o no encontrado
+  if(estadoPrevio && estadoPrevio !== data && data === 'listo'){
+    try{ if(navigator.vibrate) navigator.vibrate([200, 100, 200]); }catch(e){}
+  }
+  estadoPrevio = data;
+  pintarEstado(data);
+  if(data === 'entregado' || data === 'cancelado') detenerSeguimiento();
+}
+
+function empezarSeguimiento(numero, nombre){
+  seguimiento = { numero: numero, nombre: nombre, ts: Date.now() };
+  try{ localStorage.setItem(CLAVE_SEGUIMIENTO, JSON.stringify(seguimiento)); }catch(e){}
+  estadoPrevio = null; bannerOculto = false;
+  pintarEstado('pendiente');
+  consultarEstado();
+  clearInterval(timerSeguimiento);
+  timerSeguimiento = setInterval(consultarEstado, 8000);
+}
+
+// Si el cliente recarga la página (la pantalla de "pedido recibido" se recarga sola), el aviso sigue.
+function restaurarSeguimiento(){
+  try{
+    const g = JSON.parse(localStorage.getItem(CLAVE_SEGUIMIENTO) || 'null');
+    if(!g || Date.now() - g.ts > 12 * 3600 * 1000){ localStorage.removeItem(CLAVE_SEGUIMIENTO); return; }
+    seguimiento = g; estadoPrevio = null;
+    consultarEstado();
+    timerSeguimiento = setInterval(consultarEstado, 8000);
+  }catch(e){}
+}
+setTimeout(restaurarSeguimiento, 0);
+
+// ===================== MIS PEDIDOS / REPETIR =====================
+let misPedidosCache = [];
+
+async function abrirMisPedidos(){
+  const panel = document.getElementById('cuenta-panel');
+  panel.innerHTML = '<h2>Mis pedidos</h2><p>Cargando...</p>';
+  const { data, error } = await sb.rpc('mis_pedidos');
+  if(error){
+    panel.innerHTML = '<h2>Mis pedidos</h2><p>No se pudieron cargar. Intenta de nuevo.</p><div class="cuenta-acciones"><button type="button" class="cuenta-btn" onclick="abrirCuenta()">Volver</button></div>';
+    return;
+  }
+  misPedidosCache = data || [];
+  const estados = { pendiente: 'Preparando', listo: 'Listo', entregado: 'Entregado', cancelado: 'Cancelado' };
+  const lista = misPedidosCache.map((p, i) => `<div class="mp-item"><b>#${escC(p.numero)} · ${escC(p.fecha)}</b> · L. ${Number(p.total).toFixed(2)} · ${estados[p.estado] || escC(p.estado)}
+      <div class="mp-det">${(p.items || []).map(it => escC(it.cant + '× ' + it.nombre + (it.detalle ? ' ' + it.detalle : ''))).join(', ')}</div>
+      ${p.estado !== 'cancelado' ? `<button type="button" class="cuenta-btn" style="width:100%" onclick="repetirPedido(${i})">Repetir este pedido</button>` : ''}</div>`).join('');
+  panel.innerHTML = `<h2>Mis pedidos</h2>${lista || '<p>Aún no tienes pedidos con tu cuenta. Los que hagas con la sesión iniciada aparecerán aquí.</p>'}
+    <div class="cuenta-acciones"><button type="button" class="cuenta-btn sec" onclick="abrirCuenta()">← Volver</button><button type="button" class="cuenta-btn" onclick="cerrarCuenta()">Cerrar</button></div>`;
+}
+
+function grupoDeTamano(id){
+  return Object.keys(RELACION_TAMANOS).find(g => Object.values(RELACION_TAMANOS[g]).includes(id));
+}
+
+function ponerCantidad(id, cant){
+  const el = document.getElementById(id);
+  if(!el) return false;
+  cantidades[id] = cant;
+  el.innerText = cant;
+  try{ const g = grupoDeTamano(id); if(g) actualizarFlagGrupo(g); else actualizarFlag(id); }catch(e){}
+  return true;
+}
+
+function repetirPedido(i){
+  const items = (misPedidosCache[i] || {}).items || [];
+  Object.keys(cantidades).forEach(id => { if(cantidades[id]) ponerCantidad(id, 0); });
+  let agregados = 0; const omitidos = [];
+  items.forEach(it => {
+    const m = it.id && MENU[it.id];
+    if(!m || m.oculto || m.agotado || !ponerCantidad(it.id, it.cant)){ omitidos.push(it.nombre); return; }
+    agregados += it.cant;
+  });
+  calcularTotalGeneral();
+  cerrarCuenta();
+  mostrarToast(agregados
+    ? 'Agregamos ' + agregados + (agregados === 1 ? ' producto' : ' productos') + ' a tu pedido. Revísalo y confirma.' + (omitidos.length ? ' No disponibles: ' + omitidos.join(', ') + '.' : '')
+    : 'Esos productos no están disponibles ahora.');
+  if(agregados && typeof irAFooter === 'function') setTimeout(irAFooter, 300);
 }
 
 // No usar await de Supabase dentro del callback de auth (puede bloquearse): se difiere.
