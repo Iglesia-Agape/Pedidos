@@ -85,7 +85,8 @@ async function iniciar(){
 
   if(!session){
     pintar('☕', 'Tu sello de hoy', `<p>Entra con tu cuenta de Google para registrar tu sello en la tarjeta de Ágape Coffee.</p>
-      <button class="btn" onclick="entrarConGoogle()">Entrar con Google</button>`);
+      <button class="btn" onclick="entrarConGoogle()">Entrar con Google</button>
+      <p style="font-size:12.5px; margin-top:14px;">Verás una pantalla de Google que menciona “supabase.co”: es normal, es el servicio seguro que guarda tu cuenta de Ágape.</p>`);
     return;
   }
 
