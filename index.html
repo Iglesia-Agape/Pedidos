@@ -36,7 +36,7 @@
     background:var(--crema);
     color:var(--espresso);
     -webkit-tap-highlight-color:transparent;
-    padding-bottom:240px;
+    padding-bottom:104px;
     min-height:100vh;
   }
 
@@ -211,13 +211,22 @@
 
   /* ===== FOOTER FLOTANTE ===== */
   .footer-order{
-    position:fixed; left:0; right:0; bottom:0; z-index:900;
-    background:var(--blanco);
-    box-shadow:0 -8px 28px rgba(44,24,16,0.16);
-    border-top:1px solid var(--linea);
-    border-radius:22px 22px 0 0;
-    padding:14px 16px max(14px, env(safe-area-inset-bottom));
+    position:fixed; left:0; right:0; bottom:0; z-index:900; pointer-events:none;
+    padding:10px 14px max(12px, env(safe-area-inset-bottom));
+    transition:transform .3s cubic-bezier(.32,.72,0,1), opacity .2s;
   }
+  .footer-order.vacio{transform:translateY(130%); opacity:0;}
+  .barra-pedido{
+    pointer-events:auto; width:100%; max-width:600px; margin:0 auto; display:flex; align-items:center;
+    justify-content:space-between; gap:12px; border:none; cursor:pointer; background:var(--salvia); color:#fff;
+    padding:14px 18px; border-radius:18px; font-family:'Inter',sans-serif; font-weight:700; font-size:16px;
+    box-shadow:0 10px 26px rgba(44,24,16,.28);
+  }
+  .barra-pedido:active{background:var(--salvia-dark); transform:scale(.99);}
+  .bp-izq{display:flex; align-items:center; gap:10px;}
+  .bp-count{min-width:28px; height:28px; padding:0 8px; border-radius:99px; background:rgba(255,255,255,.22);
+    display:inline-flex; align-items:center; justify-content:center; font-size:14px;}
+  .bp-total{font-family:'Fraunces',serif; font-size:19px;}
   .footer-inner{max-width:600px; margin:0 auto;}
   .total-row{
     display:flex; align-items:center; justify-content:space-between;
@@ -405,11 +414,6 @@
   }
   @media (min-width: 1024px){
     .menu-container{grid-template-columns:repeat(auto-fill, minmax(200px, 230px)); gap:20px; justify-content:center;}
-    body{padding-bottom:0;}
-    .footer-order{
-      position:static; border-radius:var(--radio); max-width:680px; margin:36px auto 40px;
-      box-shadow:var(--sombra-fuerte);
-    }
     .total-amount{font-size:32px;}
     .btn-confirm{padding:18px;}
   }
@@ -451,17 +455,49 @@
   .aviso-cerrado{display:none; background:var(--rojo); color:#fff; padding:12px 16px; font-size:14px; font-weight:600; text-align:center;}
   .aviso-cerrado.show{display:block;}
   /* ===== ESTADO DEL PEDIDO / MIS PEDIDOS ===== */
-  .pedido-activo{display:none; align-items:center; justify-content:space-between; gap:10px; padding:12px 16px; font-size:14px;
-    font-weight:600; background:var(--crema-2); color:var(--espresso); border-bottom:1px solid var(--linea);}
-  .pedido-activo.show{display:flex;}
-  .pedido-activo.listo{background:var(--salvia); color:#fff;}
-  .pedido-activo.cancelado{background:var(--rojo); color:#fff;}
-  .pedido-activo button{border:none; background:transparent; color:inherit; font-size:22px; line-height:1; cursor:pointer;}
   .estado-pedido{margin:12px 0; padding:12px 14px; border-radius:14px; background:var(--crema-2); font-weight:700; color:var(--espresso);}
   .estado-pedido.listo{background:var(--salvia); color:#fff;}
   .estado-pedido.cancelado{background:var(--rojo); color:#fff;}
   .mp-item{border:1px solid var(--linea); border-radius:14px; padding:12px; margin:10px 0; text-align:left; font-size:14px;}
   .mp-det{font-size:13px; color:var(--tostado); margin:4px 0 10px;}
+  /* ===== HOJA "TU PEDIDO" (checkout) ===== */
+  .resumen-total-row .resumen-total-amount span:first-child{font-family:'Fraunces',serif; font-size:24px; font-weight:700; color:var(--espresso);}
+  @media (max-width:420px){
+    .cart-pill{white-space:nowrap; padding-left:12px; padding-right:12px;}
+    .ig-link{width:38px; height:38px;}
+    .brand-right{gap:8px;}
+  }
+  .resumen-panel{max-height:92vh;}
+  .resumen-lista{overflow-y:auto; flex:1 1 auto; min-height:60px;}
+  .resumen-footer{flex:0 0 auto; max-height:64vh; overflow-y:auto;}
+  .resumen-item{align-items:center; gap:10px;}
+  .rs-ctrl{display:flex; align-items:center; gap:8px; margin-top:6px;}
+  .rs-btn{width:32px; height:32px; border-radius:50%; border:1.5px solid var(--linea); background:#fff; font-size:18px; font-weight:700;
+    cursor:pointer; color:var(--espresso); line-height:1; font-family:'Inter',sans-serif;}
+  .rs-btn.mas{background:var(--espresso); color:#fff; border-color:var(--espresso);}
+  .rs-cant{min-width:22px; text-align:center; font-weight:700; font-family:'Inter',sans-serif;}
+  .nudge{display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--crema-2);
+    border:1px dashed var(--caramelo); border-radius:12px; padding:10px 12px; font-size:13px; color:var(--tostado); margin:0 0 12px;}
+  .nudge button{border:none; background:var(--salvia); color:#fff; border-radius:999px; padding:8px 14px; font-weight:700;
+    font-size:13px; cursor:pointer; font-family:'Inter',sans-serif; white-space:nowrap;}
+  .nudge.ok{border-style:solid; border-color:var(--salvia); color:var(--salvia); font-weight:600;}
+  .pedido-a{font-size:14px; color:var(--tostado); margin:0 0 10px;}
+  .pedido-a button{background:none; border:none; color:var(--salvia); font-weight:700; cursor:pointer; font-size:13px; text-decoration:underline; font-family:'Inter',sans-serif;}
+
+  /* ===== SEGUIMIENTO DE PEDIDOS (varios a la vez) ===== */
+  .tray-pedidos{display:none; flex-direction:column; gap:8px; padding:10px 14px 0; max-width:680px; margin:0 auto;}
+  .tray-pedidos.show{display:flex;}
+  .tray-fila{display:flex; align-items:center; gap:12px; background:#fff; border:1px solid var(--linea); border-left:5px solid var(--caramelo);
+    border-radius:14px; padding:10px 12px; box-shadow:0 4px 14px rgba(44,24,16,.08); font-size:14px; color:var(--espresso);}
+  .tray-fila.listo{background:var(--salvia); border-color:var(--salvia-dark); color:#fff; animation:trayPulso 1.6s ease-in-out infinite;}
+  .tray-fila.entregado{border-left-color:var(--salvia); opacity:.75;}
+  .tray-fila.cancelado{border-left-color:var(--rojo);}
+  .tray-ico{font-size:22px;}
+  .tray-txt{flex:1; line-height:1.3; min-width:0;}
+  .tray-txt small{font-size:12.5px; opacity:.85; font-weight:600;}
+  .tray-fila button{border:none; background:transparent; color:inherit; font-size:22px; cursor:pointer; line-height:1; padding:4px 6px;}
+  .tray-mas{text-align:center; font-size:12.5px; color:var(--tostado);}
+  @keyframes trayPulso{0%,100%{box-shadow:0 0 0 0 rgba(61,90,69,.45)} 50%{box-shadow:0 0 0 7px rgba(61,90,69,0)}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/tarjeta-sellos.js"></script>
@@ -492,7 +528,7 @@
 
   <div class="cuenta-bar" id="cuenta-bar"></div>
   <div class="aviso-cerrado" id="aviso-cerrado"></div>
-  <div class="pedido-activo" id="pedido-activo"></div>
+  <div class="tray-pedidos" id="tray-pedidos"></div>
 
   <main>
     <div id="comida" class="seccion-productos active menu-container"></div>
@@ -500,31 +536,11 @@
     <div id="heladas" class="seccion-productos menu-container"></div>
   </main>
 
-  <div class="footer-order" id="footer-order">
-    <div class="footer-inner">
-      <div class="total-row">
-        <span class="total-label">Total a pagar</span>
-        <div class="total-amount">L. <span id="total-general">0.00</span></div>
-      </div>
-
-      <div class="nombre-wrap">
-        <label class="nombre-label" for="nombre-cliente">¿A nombre de quién es el pedido? *</label>
-        <input type="text" id="nombre-cliente" class="obs-input" maxlength="40" autocomplete="name"
-               placeholder="Tu nombre" aria-describedby="nombre-error" aria-required="true">
-        <p class="campo-error" id="nombre-error" role="alert"></p>
-      </div>
-
-      <button type="button" class="obs-toggle" onclick="toggleObs()">
-        <span id="obs-icon">＋</span> <span id="obs-label">Agregar observaciones</span>
-      </button>
-      <div class="obs-wrap" id="obs-wrap">
-        <input type="text" id="observaciones" class="obs-input" placeholder="Ej: Leche descremada, sin azúcar, café para llevar...">
-      </div>
-
-      <button type="button" class="btn-confirm" id="btn-confirm" onclick="enviarPedido()">
-        <span id="confirm-label">Selecciona al menos un producto</span>
-      </button>
-    </div>
+  <div class="footer-order vacio" id="footer-order">
+    <button type="button" class="barra-pedido" id="barra-pedido" onclick="abrirResumenPedido()">
+      <span class="bp-izq"><span class="bp-count" id="bp-count">0</span><span>Ver mi pedido</span></span>
+      <span class="bp-total">L. <span id="bp-total">0.00</span> →</span>
+    </button>
   </div>
 </div>
 
@@ -562,11 +578,25 @@
     <div class="resumen-lista" id="resumen-lista"></div>
     <div class="resumen-footer">
       <div class="resumen-total-row">
-        <span>Total</span>
-        <span class="resumen-total-amount">L. <span id="resumen-total">0.00</span></span>
+        <span>Total a pagar</span>
+        <span class="resumen-total-amount">L. <span id="total-general">0.00</span></span>
       </div>
-      <button type="button" class="btn-confirm" id="resumen-btn-confirmar" onclick="irAConfirmarDesdeResumen()">
-        Ir a confirmar <span class="arrow">→</span>
+      <div class="nudge-cuenta" id="nudge-cuenta"></div>
+      <p class="pedido-a" id="pedido-a" style="display:none"></p>
+      <div class="nombre-wrap" id="nombre-wrap">
+        <label class="nombre-label" for="nombre-cliente">¿A nombre de quién es el pedido? *</label>
+        <input type="text" id="nombre-cliente" class="obs-input" maxlength="40" autocomplete="name"
+               placeholder="Tu nombre" aria-describedby="nombre-error" aria-required="true">
+        <p class="campo-error" id="nombre-error" role="alert"></p>
+      </div>
+      <button type="button" class="obs-toggle" onclick="toggleObs()">
+        <span id="obs-icon">＋</span> <span id="obs-label">Agregar observaciones</span>
+      </button>
+      <div class="obs-wrap" id="obs-wrap">
+        <input type="text" id="observaciones" class="obs-input" placeholder="Ej: Leche descremada, sin azúcar, para llevar...">
+      </div>
+      <button type="button" class="btn-confirm" id="btn-confirm" onclick="enviarPedido()">
+        <span id="confirm-label">Confirmar pedido</span>
       </button>
     </div>
   </div>
@@ -774,6 +804,7 @@ async function iniciarMenu(){
   buildComida();
   buildCalientes();
   buildHeladas();
+  restaurarCarrito();
   aplicarEstadoTienda();
 }
 setTimeout(iniciarMenu, 0);  // espera a que termine de cargar todo el script
@@ -820,6 +851,9 @@ function calcularTotalGeneral(){
   document.getElementById('total-general').innerText = acumulado.toFixed(2);
   document.getElementById('cart-total').innerText = acumulado.toFixed(2);
   document.getElementById('cart-count').innerText = items;
+  document.getElementById('bp-count').innerText = items;
+  document.getElementById('bp-total').innerText = acumulado.toFixed(2);
+  document.getElementById('footer-order').classList.toggle('vacio', items === 0);
 
   // Si el carrito cambia mientras hay una confirmación pendiente (el cliente
   // tocó +/- de nuevo en vez de confirmar), cancelamos esa confirmación para
@@ -830,7 +864,7 @@ function calcularTotalGeneral(){
   const label = document.getElementById('confirm-label');
   if(items > 0 && TIENDA.abierto){
     btn.disabled = false;
-    label.innerHTML = `Confirmar pedido <span class="arrow">→</span>`;
+    label.innerHTML = `Confirmar pedido`;
   } else {
     btn.disabled = true;
     label.innerText = (items > 0 && !TIENDA.abierto) ? 'Cerrado por ahora' : 'Selecciona al menos un producto';
@@ -893,57 +927,37 @@ function irAFooter(){
 
 function abrirResumenPedido(){
   const lista = document.getElementById('resumen-lista');
-  let acumulado = 0;
   let filas = '';
-
-  for(let id in MENU){
-    const item = MENU[id];
-    if(item.hidden) continue; // las variantes de tamaño se cuentan, no se listan dos veces
-    const cant = cantidades[id] || 0;
-    if(cant <= 0) continue;
-    const subtotal = cant * item.precio;
-    acumulado += subtotal;
+  Object.keys(MENU).forEach(id => {
+    const item = MENU[id], cant = cantidades[id] || 0;
+    if(cant <= 0) return;
     const detalle = item.vol || TAMANO_POR_ID[id] || '';
     filas += `
       <div class="resumen-item">
         <div class="resumen-item-info">
-          <span class="resumen-item-nombre">${cant}× ${item.nombre}</span>
+          <span class="resumen-item-nombre">${item.nombre}</span>
           ${detalle ? `<span class="resumen-item-detalle">${detalle}</span>` : ''}
+          <div class="rs-ctrl">
+            <button type="button" class="rs-btn" onclick="ajustarCantidad('${id}', -1)" aria-label="Quitar uno">−</button>
+            <span class="rs-cant">${cant}</span>
+            <button type="button" class="rs-btn mas" onclick="ajustarCantidad('${id}', 1)" aria-label="Agregar uno">+</button>
+          </div>
         </div>
-        <span class="resumen-item-subtotal">L. ${subtotal.toFixed(2)}</span>
+        <span class="resumen-item-subtotal">L. ${(cant * item.precio).toFixed(2)}</span>
       </div>`;
-  }
-
-  // Productos con selector de tamaño: sus variantes ocultas (hidden) también cuentan.
-  for(let id in MENU){
-    const item = MENU[id];
-    if(!item.hidden) continue;
-    const cant = cantidades[id] || 0;
-    if(cant <= 0) continue;
-    const subtotal = cant * item.precio;
-    acumulado += subtotal;
-    const detalle = TAMANO_POR_ID[id] || '';
-    filas += `
-      <div class="resumen-item">
-        <div class="resumen-item-info">
-          <span class="resumen-item-nombre">${cant}× ${item.nombre}</span>
-          ${detalle ? `<span class="resumen-item-detalle">${detalle}</span>` : ''}
-        </div>
-        <span class="resumen-item-subtotal">L. ${subtotal.toFixed(2)}</span>
-      </div>`;
-  }
-
-  const hayProductos = filas !== '';
-  if(!hayProductos){
-    lista.innerHTML = `<div class="resumen-vacio">Aún no has agregado ningún producto 🙂</div>`;
-  } else {
-    lista.innerHTML = filas;
-  }
-
-  document.getElementById('resumen-total').innerText = acumulado.toFixed(2);
-  const btnIrConfirmar = document.getElementById('resumen-btn-confirmar');
-  btnIrConfirmar.disabled = !hayProductos;
+  });
+  lista.innerHTML = filas || `<div class="resumen-vacio">Aún no has agregado ningún producto 🙂</div>`;
+  calcularTotalGeneral();
+  actualizarCheckoutCuenta();
   document.getElementById('resumen-overlay').classList.add('open');
+}
+
+function ajustarCantidad(id, d){
+  if(d > 0 && MENU[id] && MENU[id].agotado) return;
+  const n = Math.max(0, (cantidades[id] || 0) + d);
+  if(!ponerCantidad(id, n)) cantidades[id] = n;
+  calcularTotalGeneral();
+  if(Object.values(cantidades).every(c => !c)) cerrarResumenPedido(); else abrirResumenPedido();
 }
 
 function cerrarResumenPedido(){
@@ -1083,16 +1097,6 @@ async function enviarPedido(){
   // El nombre es obligatorio: se valida antes de pedir la confirmación.
   if(!validarNombreCliente()) return;
 
-  // Paso de confirmación: el primer toque solo pide confirmar (evita envíos
-  // por toque accidental en pantalla táctil). El segundo toque, dentro de los
-  // siguientes segundos, sí envía el pedido de verdad.
-  const btnConfirm = document.getElementById('btn-confirm');
-  if(!btnConfirm.classList.contains('esperando-confirmacion')){
-    activarConfirmacionPendiente(acumulado);
-    return;
-  }
-  cancelarConfirmacionPendiente();
-
   await intentarEnviarPedido(detalle, acumulado);
 }
 
@@ -1126,7 +1130,7 @@ async function intentarEnviarPedido(detalle, acumulado){
     orden = data;
   }catch(e){
     btn.disabled = false;
-    label.innerHTML = `Confirmar pedido <span class="arrow">→</span>`;
+    label.innerHTML = `Confirmar pedido`;
     const msg = (e && e.message && e.message.indexOf('AGAPE:') === 0) ? e.message.slice(6).trim() : "No se pudo enviar el pedido.";
     mostrarToast(msg, "Reintentar", () => intentarEnviarPedido(detalle, acumulado));
     return;
@@ -1144,6 +1148,7 @@ async function intentarEnviarPedido(detalle, acumulado){
       { method: "POST", body: formData, mode: "no-cors" }).catch(() => {});
   }catch(e){}
 
+  cerrarResumenPedido();
   document.getElementById('pantalla-pedido').style.display = "none";
   document.getElementById('pantalla-exito').style.display = "flex";
   document.getElementById('num-orden').innerText = "#" + orden;
@@ -1167,8 +1172,7 @@ function escC(t){
 }
 
 async function entrarConGoogle(){
-  const hayItems = Object.values(cantidades).some(n => n > 0);
-  if(hayItems && !confirm('Al entrar con Google la página se recarga y tu pedido actual se borrará. ¿Continuar?')) return;
+  guardarCarrito();   // el pedido en curso se conserva al volver de Google
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
   if(error) mostrarToast('No se pudo iniciar sesión con Google.');
 }
@@ -1181,7 +1185,7 @@ async function cerrarSesionCliente(){
   renderBarraCuenta(null);
 }
 
-function renderBarraCuenta(session){
+function renderBarraCuentaBase(session){
   const bar = document.getElementById('cuenta-bar');
   if(!session){
     bar.innerHTML = `<span>Pide sin cuenta, o <b>entra para ganar sellos</b> ☕</span><button type="button" class="cuenta-btn" onclick="entrarConGoogle()">Entrar con Google</button>`;
@@ -1199,6 +1203,41 @@ function renderBarraCuenta(session){
 function esSesionDePersonal(s){
   const pr = s && s.user && s.user.app_metadata && s.user.app_metadata.provider;
   return !!pr && pr !== 'google';
+}
+
+function renderBarraCuenta(session){ renderBarraCuentaBase(session); actualizarCheckoutCuenta(); }
+
+// En la hoja "Tu pedido": con cuenta no se pide el nombre; sin cuenta se invita (sin obligar) a entrar.
+function actualizarCheckoutCuenta(){
+  const logueado = !!cuentaPerfil;
+  document.getElementById('nombre-wrap').style.display = logueado ? 'none' : '';
+  const pa = document.getElementById('pedido-a');
+  pa.style.display = logueado ? '' : 'none';
+  if(logueado){
+    pa.innerHTML = `Pedido a nombre de <b>${escC(cuentaPerfil.nombre)}</b> · <button type="button" onclick="document.getElementById('nombre-wrap').style.display=''; this.parentElement.style.display='none'">cambiar</button>`;
+    document.getElementById('nombre-cliente').value = cuentaPerfil.nombre;
+  }
+  const nz = document.getElementById('nudge-cuenta');
+  nz.innerHTML = logueado
+    ? ((cuentaTarjeta && cuentaTarjeta.activo) ? '<div class="nudge ok">☕ Este pedido suma para tus sellos</div>' : '')
+    : '<div class="nudge"><span>☕ ¿Quieres ganar sellos? <b>Entra con Google</b> (opcional)</span><button type="button" onclick="entrarConGoogle()">Entrar</button></div>';
+}
+
+const CLAVE_CARRITO = 'agape_carrito';
+function guardarCarrito(){
+  const c = {};
+  Object.keys(cantidades).forEach(id => { if(cantidades[id] > 0) c[id] = cantidades[id]; });
+  try{ sessionStorage.setItem(CLAVE_CARRITO, JSON.stringify(c)); }catch(e){}
+}
+function restaurarCarrito(){
+  try{
+    const c = JSON.parse(sessionStorage.getItem(CLAVE_CARRITO) || 'null');
+    sessionStorage.removeItem(CLAVE_CARRITO);
+    if(!c) return;
+    let n = 0;
+    Object.keys(c).forEach(id => { const m = MENU[id]; if(m && !m.oculto && !m.agotado && ponerCantidad(id, c[id])) n += c[id]; });
+    if(n){ calcularTotalGeneral(); setTimeout(abrirResumenPedido, 300); }
+  }catch(e){}
 }
 
 async function refrescarCuenta(){
@@ -1274,66 +1313,98 @@ async function guardarPerfilCliente(){
   abrirCuenta();
 }
 
-// ===================== ESTADO DEL PEDIDO (en vivo) =====================
-const CLAVE_SEGUIMIENTO = 'agape_pedido_activo';
-let seguimiento = null, timerSeguimiento = null, estadoPrevio = null, bannerOculto = false;
+// ===================== ESTADO DE LOS PEDIDOS (en vivo, varios a la vez) =====================
+const CLAVE_SEGUIMIENTO = 'agape_pedidos_activos';
+let seguimientos = [], timerSeguimiento = null, ultimoNumero = null;
 const TEXTO_ESTADO = {
   pendiente: ['👨‍🍳', 'Preparando tu pedido'],
-  listo: ['🔔', '¡Tu pedido está listo! Pasa a recogerlo'],
-  entregado: ['✔️', 'Pedido entregado. ¡Gracias!'],
-  cancelado: ['⚠️', 'Pedido cancelado. Pregunta en barra'] };
+  listo: ['🔔', '¡Listo! Pasa a recogerlo'],
+  entregado: ['✔️', 'Entregado. ¡Gracias!'],
+  cancelado: ['⚠️', 'Cancelado. Pregunta en barra'] };
 
-function pintarEstado(estado){
-  const t = TEXTO_ESTADO[estado];
-  if(!t || !seguimiento) return;
-  const banner = document.getElementById('pedido-activo');
-  if(!bannerOculto){
-    banner.className = 'pedido-activo show ' + estado;
-    banner.innerHTML = `<span>${t[0]} Pedido #${escC(seguimiento.numero)}: ${t[1]}</span><button type="button" aria-label="Cerrar aviso" onclick="ocultarBanner()">×</button>`;
-  }
-  const ex = document.getElementById('exito-estado');
-  ex.className = 'estado-pedido ' + estado;
-  ex.innerText = t[0] + ' ' + t[1];
+function guardarSeguimientos(){
+  try{
+    localStorage.setItem(CLAVE_SEGUIMIENTO, JSON.stringify(
+      seguimientos.filter(s => !s.final).map(s => ({ numero: s.numero, nombre: s.nombre, ts: s.ts }))));
+  }catch(e){}
 }
 
-function ocultarBanner(){ bannerOculto = true; document.getElementById('pedido-activo').className = 'pedido-activo'; }
+function pintarSeguimientos(){
+  const tray = document.getElementById('tray-pedidos');
+  if(!seguimientos.length){ tray.innerHTML = ''; tray.classList.remove('show'); return; }
+  const visibles = seguimientos.slice(-4).reverse();          // el más reciente primero
+  const extra = seguimientos.length - visibles.length;
+  tray.classList.add('show');
+  tray.innerHTML = visibles.map(s => {
+    const est = s.estado || 'pendiente', t = TEXTO_ESTADO[est];
+    return `<div class="tray-fila ${est}"><span class="tray-ico">${t[0]}</span>
+      <span class="tray-txt"><b>Pedido #${escC(s.numero)}</b> · ${escC(String(s.nombre).split(' ')[0])}<br><small>${t[1]}</small></span>
+      <button type="button" aria-label="Quitar aviso" onclick="quitarSeguimiento(${Number(s.numero)})">×</button></div>`;
+  }).join('') + (extra > 0 ? `<div class="tray-mas">y ${extra} pedido${extra > 1 ? 's' : ''} más</div>` : '');
 
-function detenerSeguimiento(){
-  clearInterval(timerSeguimiento); timerSeguimiento = null; seguimiento = null;
-  try{ localStorage.removeItem(CLAVE_SEGUIMIENTO); }catch(e){}
+  const u = seguimientos.find(s => s.numero === ultimoNumero);   // pantalla de "pedido recibido"
+  if(u){
+    const est = u.estado || 'pendiente', t = TEXTO_ESTADO[est], ex = document.getElementById('exito-estado');
+    ex.className = 'estado-pedido ' + est;
+    ex.innerText = t[0] + ' ' + t[1];
+  }
 }
 
-async function consultarEstado(){
-  if(!seguimiento || document.hidden) return;
-  const { data, error } = await sb.rpc('estado_pedido', { p_numero: seguimiento.numero, p_nombre: seguimiento.nombre });
-  if(error || !seguimiento) return;
-  if(!data){ detenerSeguimiento(); ocultarBanner(); return; }   // otro día o no encontrado
-  if(estadoPrevio && estadoPrevio !== data && data === 'listo'){
-    try{ if(navigator.vibrate) navigator.vibrate([200, 100, 200]); }catch(e){}
-  }
-  estadoPrevio = data;
-  pintarEstado(data);
-  if(data === 'entregado' || data === 'cancelado') detenerSeguimiento();
+function quitarSeguimiento(numero){
+  seguimientos = seguimientos.filter(s => s.numero !== numero);
+  guardarSeguimientos();
+  pintarSeguimientos();
+}
+
+async function consultarEstados(){
+  const activos = seguimientos.filter(s => !s.final);
+  if(!activos.length){ clearInterval(timerSeguimiento); timerSeguimiento = null; return; }
+  if(document.hidden) return;
+  const res = await Promise.all(activos.map(s =>
+    sb.rpc('estado_pedido', { p_numero: s.numero, p_nombre: s.nombre }).then(r => r, () => ({ error: true }))));
+  activos.forEach((s, i) => {
+    const r = res[i];
+    if(!r || r.error) return;
+    if(!r.data){ s.final = true; setTimeout(() => quitarSeguimiento(s.numero), 100); return; }   // otro día / no encontrado
+    if(s.estado && s.estado !== r.data && r.data === 'listo'){
+      try{ if(navigator.vibrate) navigator.vibrate([200, 100, 200]); }catch(e){}
+    }
+    s.estado = r.data;
+    if(r.data === 'entregado' || r.data === 'cancelado'){
+      s.final = true;
+      setTimeout(() => quitarSeguimiento(s.numero), 90000);   // se queda 90 s a la vista y se retira
+    }
+  });
+  guardarSeguimientos();
+  pintarSeguimientos();
+}
+
+function iniciarTemporizadorSeguimiento(){
+  clearInterval(timerSeguimiento);
+  timerSeguimiento = setInterval(consultarEstados, 8000);
 }
 
 function empezarSeguimiento(numero, nombre){
-  seguimiento = { numero: numero, nombre: nombre, ts: Date.now() };
-  try{ localStorage.setItem(CLAVE_SEGUIMIENTO, JSON.stringify(seguimiento)); }catch(e){}
-  estadoPrevio = null; bannerOculto = false;
-  pintarEstado('pendiente');
-  consultarEstado();
-  clearInterval(timerSeguimiento);
-  timerSeguimiento = setInterval(consultarEstado, 8000);
+  seguimientos = seguimientos.filter(s => s.numero !== numero);
+  seguimientos.push({ numero: numero, nombre: nombre, ts: Date.now(), estado: 'pendiente' });
+  seguimientos = seguimientos.slice(-6);
+  ultimoNumero = numero;
+  guardarSeguimientos();
+  pintarSeguimientos();
+  consultarEstados();
+  iniciarTemporizadorSeguimiento();
 }
 
-// Si el cliente recarga la página (la pantalla de "pedido recibido" se recarga sola), el aviso sigue.
+// Si el cliente recarga la página (o hace otro pedido), los avisos de TODOS sus pedidos activos siguen.
 function restaurarSeguimiento(){
   try{
-    const g = JSON.parse(localStorage.getItem(CLAVE_SEGUIMIENTO) || 'null');
-    if(!g || Date.now() - g.ts > 12 * 3600 * 1000){ localStorage.removeItem(CLAVE_SEGUIMIENTO); return; }
-    seguimiento = g; estadoPrevio = null;
-    consultarEstado();
-    timerSeguimiento = setInterval(consultarEstado, 8000);
+    const lista = JSON.parse(localStorage.getItem(CLAVE_SEGUIMIENTO) || '[]');
+    seguimientos = (Array.isArray(lista) ? lista : []).filter(g => g && Date.now() - g.ts < 12 * 3600 * 1000).slice(-6);
+    guardarSeguimientos();
+    if(!seguimientos.length) return;
+    pintarSeguimientos();
+    consultarEstados();
+    iniciarTemporizadorSeguimiento();
   }catch(e){}
 }
 setTimeout(restaurarSeguimiento, 0);
@@ -1385,7 +1456,7 @@ function repetirPedido(i){
   mostrarToast(agregados
     ? 'Agregamos ' + agregados + (agregados === 1 ? ' producto' : ' productos') + ' a tu pedido. Revísalo y confirma.' + (omitidos.length ? ' No disponibles: ' + omitidos.join(', ') + '.' : '')
     : 'Esos productos no están disponibles ahora.');
-  if(agregados && typeof irAFooter === 'function') setTimeout(irAFooter, 300);
+  if(agregados) setTimeout(abrirResumenPedido, 250);
 }
 
 // No usar await de Supabase dentro del callback de auth (puede bloquearse): se difiere.
