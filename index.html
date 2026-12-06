@@ -1154,7 +1154,7 @@ function escC(t){
 async function entrarConGoogle(){
   const hayItems = Object.values(cantidades).some(n => n > 0);
   if(hayItems && !confirm('Al entrar con Google la página se recarga y tu pedido actual se borrará. ¿Continuar?')) return;
-  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
   if(error) mostrarToast('No se pudo iniciar sesión con Google.');
 }
 
@@ -1179,8 +1179,16 @@ function renderBarraCuenta(session){
   }
 }
 
+// Solo las cuentas de Google son "clientes". Si el navegador conserva una sesión de otro tipo
+// (por ejemplo la del administrador del panel), se cierra aquí sin tocar el panel.
+function esSesionDePersonal(s){
+  const pr = s && s.user && s.user.app_metadata && s.user.app_metadata.provider;
+  return !!pr && pr !== 'google';
+}
+
 async function refrescarCuenta(){
-  const { data: { session } } = await sb.auth.getSession();
+  let { data: { session } } = await sb.auth.getSession();
+  if(session && esSesionDePersonal(session)){ await sb.auth.signOut({ scope: 'local' }); session = null; }
   if(!session){ cuentaPerfil = null; cuentaTarjeta = null; renderBarraCuenta(null); return; }
   const r1 = await sb.rpc('mi_perfil');
   cuentaPerfil = r1.data || null;
@@ -1213,6 +1221,7 @@ async function abrirCuenta(){
     const sugerido = (session.user.user_metadata && (session.user.user_metadata.full_name || session.user.user_metadata.name)) || '';
     panel.innerHTML = `
       <h2>¡Bienvenido a Ágape!</h2>
+      <p style="margin:0 0 4px; font-size:12.5px">Entraste con: <b>${escC(session.user.email)}</b></p>
       <p>Confirma tu nombre para crear tu tarjeta de sellos. Es opcional: puedes pedir sin completarlo.</p>
       <input type="text" id="perfil-nombre" class="obs-input" maxlength="40" placeholder="Tu nombre" value="${escC(sugerido)}">
       <label class="cuenta-check"><input type="checkbox" id="perfil-promos"> <span>Quiero recibir promociones y novedades por correo (puedes cambiarlo cuando quieras).</span></label>
@@ -1230,7 +1239,7 @@ async function abrirCuenta(){
     } else {
       cuerpo = '<p>El programa de sellos está pausado por ahora.</p>';
     }
-    panel.innerHTML = `<h2>Hola, ${escC(cuentaPerfil.nombre)}</h2>${cuerpo}
+    panel.innerHTML = `<h2>Hola, ${escC(cuentaPerfil.nombre)}</h2><p style="margin:0 0 4px; font-size:12.5px">Entraste con: <b>${escC(session.user.email)}</b></p>${cuerpo}
       <div class="cuenta-acciones">
         <button type="button" class="cuenta-btn sec" onclick="cerrarSesionCliente()">Cerrar sesión</button>
         <button type="button" class="cuenta-btn" onclick="cerrarCuenta()">Listo</button>

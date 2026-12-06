@@ -74,12 +74,14 @@ function tarjetaHtml(t, nuevo){
 }
 
 async function entrarConGoogle(){
-  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/sello' } });
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/sello', queryParams: { prompt: 'select_account' } } });
   if(error) pintar('⚠️', 'No se pudo entrar', '<p>Intenta de nuevo en un momento.</p><button class="btn" onclick="iniciar()">Reintentar</button>');
 }
 
 async function iniciar(){
-  const { data: { session } } = await sb.auth.getSession();
+  let { data: { session } } = await sb.auth.getSession();
+  const prov = session && session.user && session.user.app_metadata && session.user.app_metadata.provider;
+  if(session && prov && prov !== 'google'){ await sb.auth.signOut({ scope: 'local' }); session = null; }  // sesión del personal: no es de cliente
 
   if(!session){
     pintar('☕', 'Tu sello de hoy', `<p>Entra con tu cuenta de Google para registrar tu sello en la tarjeta de Ágape Coffee.</p>
