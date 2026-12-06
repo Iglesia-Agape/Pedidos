@@ -1162,13 +1162,14 @@ async function cerrarSesionCliente(){
   await sb.auth.signOut();
   cuentaPerfil = null; cuentaTarjeta = null;
   cerrarCuenta();
+  try{ sessionStorage.removeItem('agape_omitir_perfil'); }catch(e){}
   renderBarraCuenta(null);
 }
 
 function renderBarraCuenta(session){
   const bar = document.getElementById('cuenta-bar');
   if(!session){
-    bar.innerHTML = `<span>☕ Acumula sellos y recibe promos</span><button type="button" class="cuenta-btn" onclick="entrarConGoogle()">Entrar con Google</button>`;
+    bar.innerHTML = `<span>Pide sin cuenta, o <b>entra para ganar sellos</b> ☕</span><button type="button" class="cuenta-btn" onclick="entrarConGoogle()">Entrar con Google</button>`;
   } else if(!cuentaPerfil){
     bar.innerHTML = `<span>Falta completar tu registro</span><button type="button" class="cuenta-btn" onclick="abrirCuenta()">Completar</button>`;
   } else {
@@ -1190,12 +1191,18 @@ async function refrescarCuenta(){
     if(!campo.value.trim()) campo.value = cuentaPerfil.nombre;
   } else {
     cuentaTarjeta = null;
-    if(!avisoPerfilMostrado){ avisoPerfilMostrado = true; abrirCuenta(); }
+    let omitido = false;
+    try{ omitido = !!sessionStorage.getItem('agape_omitir_perfil'); }catch(e){}
+    if(!avisoPerfilMostrado && !omitido){ avisoPerfilMostrado = true; abrirCuenta(); }
   }
   renderBarraCuenta(session);
 }
 
-function cerrarCuenta(){ document.getElementById('cuenta-overlay').classList.remove('open'); }
+function cerrarCuenta(){
+  // Si cierra el registro sin completarlo, no se lo volvemos a abrir solo en esta visita.
+  if(!cuentaPerfil){ try{ sessionStorage.setItem('agape_omitir_perfil', '1'); }catch(e){} }
+  document.getElementById('cuenta-overlay').classList.remove('open');
+}
 
 async function abrirCuenta(){
   const panel = document.getElementById('cuenta-panel');
@@ -1206,11 +1213,11 @@ async function abrirCuenta(){
     const sugerido = (session.user.user_metadata && (session.user.user_metadata.full_name || session.user.user_metadata.name)) || '';
     panel.innerHTML = `
       <h2>¡Bienvenido a Ágape!</h2>
-      <p>Confirma tu nombre para crear tu tarjeta de sellos.</p>
+      <p>Confirma tu nombre para crear tu tarjeta de sellos. Es opcional: puedes pedir sin completarlo.</p>
       <input type="text" id="perfil-nombre" class="obs-input" maxlength="40" placeholder="Tu nombre" value="${escC(sugerido)}">
       <label class="cuenta-check"><input type="checkbox" id="perfil-promos"> <span>Quiero recibir promociones y novedades por correo (puedes cambiarlo cuando quieras).</span></label>
       <p class="campo-error" id="perfil-error" role="alert"></p>
-      <div class="cuenta-acciones"><button type="button" class="cuenta-btn" onclick="guardarPerfilCliente()">Guardar y continuar</button></div>`;
+      <div class="cuenta-acciones"><button type="button" class="cuenta-btn sec" onclick="cerrarCuenta()">Ahora no</button><button type="button" class="cuenta-btn" onclick="guardarPerfilCliente()">Guardar y continuar</button></div>`;
   } else {
     const t = cuentaTarjeta;
     let cuerpo;

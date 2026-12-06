@@ -225,6 +225,15 @@
   .mn-datos{flex:1; min-width:0;}
   .mn-sec{font-family:'Fraunces',serif; font-size:20px; margin:20px 0 10px; display:flex; justify-content:space-between; align-items:center; gap:10px;}
   .mn-chk{display:inline-block; margin:6px 16px 6px 0; font-size:13.5px; font-weight:600;}
+  .ped-card.ago{background:#f6ece8;}
+  .mn-row{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; background:#fff;
+    border:1px solid var(--linea); border-radius:12px; padding:8px 12px; margin-bottom:6px;}
+  .mn-row.ago{background:#f6ece8;}
+  .mn-row .nm{font-weight:600; font-size:14px; flex:1 1 130px; min-width:0;}
+  .mn-row input[type=number]{width:78px; padding:6px 8px; border:1.5px solid var(--linea); border-radius:8px; font-size:14px;
+    background:var(--crema-2); color:var(--espresso); font-family:'Inter',sans-serif;}
+  .mn-row .chk{font-size:12.5px; font-weight:600; white-space:nowrap;}
+  .btn-mini{border:none; background:var(--salvia); color:#fff; border-radius:8px; padding:9px 14px; font-weight:700; font-size:13px; cursor:pointer; font-family:'Inter',sans-serif;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -289,10 +298,9 @@
       <p class="panel-error hidden" id="error-menu"></p>
       <div id="menu-tienda"></div>
       <p id="mn-msg"></p>
-      <div class="mn-sec"><span>🍰 Postres</span><button type="button" class="ped-btn" id="btn-nuevo-postre" style="flex:0 0 auto; min-width:0; padding:10px 14px" onclick="nuevoPostre()">+ Agregar postre</button></div>
-      <div id="menu-postres"></div>
-      <div class="mn-sec"><span>☕ Bebidas</span></div>
-      <div id="menu-bebidas"></div>
+      <div class="chips" id="mn-chips"></div>
+      <input type="search" id="mn-buscar" class="clave-input texto" placeholder="Buscar producto..." oninput="renderMenu()" style="margin-bottom:12px">
+      <div id="menu-lista"></div>
     </div>
 
     <!-- VISTA: FIDELIZACIÓN (solo admin) -->
@@ -860,7 +868,6 @@ async function cargarMenu(){
   if(m.error){ errBox.innerText = m.error.message; errBox.classList.remove('hidden'); return; }
   menuCache = m.data;
   renderTienda((t.data && t.data.tienda) || { abierto: true, mensaje: '' });
-  document.getElementById('btn-nuevo-postre').style.display = rolActual === 'admin' ? '' : 'none';
   renderMenu();
 }
 
@@ -882,60 +889,105 @@ async function setTienda(abierto){
   cargarMenu();
 }
 
-function filaProducto(p){
-  const admin = rolActual === 'admin', postre = p.categoria === 'postres';
-  const nombre = (admin && postre)
+let filtroMenu = 'postres';
+const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const etiquetaCat = { postres: '🍰 Postres', calientes: '☕ Calientes', heladas: '🥤 Frías', todo: 'Todo' };
+
+function setFiltroMenu(f){ filtroMenu = f; renderMenu(); }
+
+function filaPostre(p){
+  const admin = rolActual === 'admin';
+  const nombre = admin
     ? `<input type="text" id="mn-nombre-${p.id}" class="clave-input texto" maxlength="60" placeholder="Nombre del postre" value="${esc(p.nombre)}">`
-    : `<div class="ped-nombre">${esc(p.nombre)} ${p.vol ? `<span class="ped-det">${esc(p.vol)}</span>` : ''}</div>`;
+    : `<div class="ped-nombre">${esc(p.nombre)}</div>`;
   const precio = admin
     ? `<label class="fid-campo" style="margin:10px 0 0">Precio (L.)<input type="number" id="mn-precio-${p.id}" min="0" max="2000" step="1" class="clave-input texto" value="${Number(p.precio)}"></label>`
     : `<div class="ped-total" style="margin:6px 0 0">L. ${Number(p.precio).toFixed(2)}</div>`;
-  const foto = (admin && postre)
+  const foto = admin
     ? `<div><div class="mn-foto">${p.img ? `<img src="${esc(p.img)}" alt="">` : '🍰'}</div>
          <label class="ped-btn sec" style="display:block; margin-top:6px; padding:7px; font-size:12px; text-align:center">Foto<input type="file" accept="image/*" hidden onchange="subirFoto('${p.id}', this)"></label></div>` : '';
   const visible = admin ? `<label class="mn-chk"><input type="checkbox" id="mn-vis-${p.id}" ${p.visible ? 'checked' : ''}> Visible</label>` : '';
   const acciones = admin ? `<div class="ped-acciones" style="margin-top:8px">
       <button type="button" class="ped-btn" onclick="guardarProd('${p.id}')">Guardar</button>
-      ${postre ? `<button type="button" class="ped-btn peligro" onclick="borrarProd('${p.id}')">Borrar</button>` : ''}</div>` : '';
-  return `<div class="ped-card ${p.disponible ? '' : 'cancelado'}" style="opacity:1"><div class="mn-fila">${foto}
+      <button type="button" class="ped-btn peligro" onclick="borrarProd('${p.id}')">Borrar</button></div>` : '';
+  return `<div class="ped-card ${p.disponible ? '' : 'ago'}" id="row-${p.id}"><div class="mn-fila">${foto}
     <div class="mn-datos">${nombre}${precio}
       <label class="mn-chk"><input type="checkbox" id="mn-ago-${p.id}" ${p.disponible ? '' : 'checked'} onchange="agotadoRapido('${p.id}', this.checked)"> Agotado</label>${visible}
       ${acciones}</div></div></div>`;
 }
 
-function renderMenu(){
-  const postres = menuCache.filter(p => p.categoria === 'postres');
-  document.getElementById('menu-postres').innerHTML = postres.length ? postres.map(filaProducto).join('')
-    : '<div class="ranking-vacio">Aún no hay postres. Toca "+ Agregar postre".</div>';
-  document.getElementById('menu-bebidas').innerHTML = menuCache.filter(p => p.categoria !== 'postres').map(filaProducto).join('');
+// Bebidas: una sola línea compacta por producto.
+function filaBebida(p){
+  const admin = rolActual === 'admin';
+  return `<div class="mn-row ${p.disponible ? '' : 'ago'}" id="row-${p.id}">
+    <div class="nm">${esc(p.nombre)} ${p.vol ? `<span class="ped-det">${esc(p.vol)}</span>` : ''}</div>
+    ${admin ? `<input type="number" id="mn-precio-${p.id}" min="0" max="2000" step="1" value="${Number(p.precio)}" aria-label="Precio en lempiras">`
+            : `<span class="ped-total" style="margin:0">L. ${Number(p.precio).toFixed(0)}</span>`}
+    <label class="chk"><input type="checkbox" id="mn-ago-${p.id}" ${p.disponible ? '' : 'checked'} onchange="agotadoRapido('${p.id}', this.checked)"> Agotado</label>
+    ${admin ? `<label class="chk"><input type="checkbox" id="mn-vis-${p.id}" ${p.visible ? 'checked' : ''}> Visible</label>
+    <button type="button" class="btn-mini" onclick="guardarProd('${p.id}')">Guardar</button>` : ''}
+  </div>`;
 }
 
+function renderMenu(){
+  const q = norm(document.getElementById('mn-buscar').value);
+  const cuenta = c => menuCache.filter(p => c === 'todo' || p.categoria === c).length;
+  document.getElementById('mn-chips').innerHTML = ['postres', 'calientes', 'heladas', 'todo'].map(c =>
+    `<button type="button" class="chip ${filtroMenu === c ? 'active' : ''}" onclick="setFiltroMenu('${c}')">${etiquetaCat[c]} (${cuenta(c)})</button>`).join('');
+
+  const lista = menuCache.filter(p => (filtroMenu === 'todo' || p.categoria === filtroMenu) && (!q || norm(p.nombre).includes(q)));
+  const post = lista.filter(p => p.categoria === 'postres'), beb = lista.filter(p => p.categoria !== 'postres');
+  let html = '';
+  if(rolActual === 'admin' && (filtroMenu === 'postres' || filtroMenu === 'todo'))
+    html += `<button type="button" class="ped-btn" style="width:100%; margin-bottom:12px" onclick="nuevoPostre()">+ Agregar postre</button>`;
+  if(filtroMenu === 'todo' && post.length) html += `<div class="mn-sec"><span>🍰 Postres</span></div>`;
+  html += post.map(filaPostre).join('');
+  if(filtroMenu === 'todo' && beb.length) html += `<div class="mn-sec"><span>☕ Bebidas</span></div>`;
+  html += beb.map(filaBebida).join('');
+  document.getElementById('menu-lista').innerHTML = html || '<div class="ranking-vacio">No hay productos que coincidan.</div>';
+}
+
+// El "Agotado" se aplica al instante, sin recargar la lista (no pierdes lo que estés editando).
 async function agotadoRapido(id, agotado){
+  const p = menuCache.find(x => x.id === id);
+  const fila = document.getElementById('row-' + id);
+  if(p) p.disponible = !agotado;
+  if(fila) fila.classList.toggle('ago', agotado);
   const { error } = await sb.rpc('marcar_agotado', { p_id: id, p_agotado: agotado });
-  if(error){ avisoMenu(error.message, true); } else { avisoMenu(agotado ? 'Marcado como agotado ✔' : 'Disponible de nuevo ✔'); }
-  cargarMenu();
+  if(error){
+    if(p) p.disponible = agotado;
+    if(fila) fila.classList.toggle('ago', !agotado);
+    const c = document.getElementById('mn-ago-' + id);
+    if(c) c.checked = !agotado;
+    avisoMenu(error.message, true);
+    return;
+  }
+  avisoMenu(agotado ? 'Marcado como agotado ✔' : 'Disponible de nuevo ✔');
 }
 
 async function guardarProd(id, imgNueva){
   const p = menuCache.find(x => x.id === id);
   if(!p) return;
   const el = suf => document.getElementById('mn-' + suf + '-' + id);
+  const datos = {
+    nombre: el('nombre') ? el('nombre').value : p.nombre,
+    precio: Number(el('precio').value),
+    visible: el('vis').checked,
+    disponible: !el('ago').checked,
+    img: imgNueva || p.img || null };
   const { error } = await sb.rpc('guardar_producto', {
-    p_id: id,
-    p_nombre: el('nombre') ? el('nombre').value : p.nombre,
-    p_precio: Number(el('precio').value),
-    p_visible: el('vis').checked,
-    p_disponible: !el('ago').checked,
-    p_img: imgNueva || p.img || null });
+    p_id: id, p_nombre: datos.nombre, p_precio: datos.precio, p_visible: datos.visible, p_disponible: datos.disponible, p_img: datos.img });
   if(error){ avisoMenu(error.message, true); return; }
+  Object.assign(p, datos);
   avisoMenu('Guardado ✔');
-  cargarMenu();
+  if(imgNueva) renderMenu();
 }
 
 async function nuevoPostre(){
   const { error } = await sb.rpc('guardar_producto', { p_id: null, p_nombre: 'Nuevo postre', p_precio: 0, p_visible: false, p_disponible: true, p_img: null });
   if(error){ avisoMenu(error.message, true); return; }
   avisoMenu('Postre creado: ponle nombre, precio y foto, y márcalo como visible.');
+  filtroMenu = 'postres';
   cargarMenu();
 }
 
