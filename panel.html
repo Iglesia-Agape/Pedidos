@@ -234,6 +234,12 @@
     background:var(--crema-2); color:var(--espresso); font-family:'Inter',sans-serif;}
   .mn-row .chk{font-size:12.5px; font-weight:600; white-space:nowrap;}
   .btn-mini{border:none; background:var(--salvia); color:#fff; border-radius:8px; padding:9px 14px; font-weight:700; font-size:13px; cursor:pointer; font-family:'Inter',sans-serif;}
+  .btn-mini.peligro{background:#fff; color:var(--rojo); border:1.5px solid #e8c4b5;}
+  .hist li{margin-bottom:6px;}
+  .aviso-respaldo{display:none; align-items:center; justify-content:space-between; gap:10px; background:#fff3cd; border:1px solid #e8d48a;
+    color:#6b5400; border-radius:12px; padding:10px 12px; margin-bottom:14px; font-size:13.5px; font-weight:600;}
+  .aviso-respaldo.show{display:flex;}
+  .aviso-respaldo button{border:none; background:transparent; font-size:20px; cursor:pointer; color:inherit;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -263,6 +269,7 @@
       <button type="button" class="panel-tab active" onclick="cambiarVista('pedidos', this)">Pedidos</button>
       <button type="button" class="panel-tab" onclick="cambiarVista('clientes', this)">Clientes</button>
       <button type="button" class="panel-tab" onclick="cambiarVista('menu', this)">Menú</button>
+      <button type="button" class="panel-tab" id="tab-respaldo" onclick="cambiarVista('respaldo', this)">Respaldo</button>
       <button type="button" class="panel-tab" id="tab-fidelidad" onclick="cambiarVista('fidelidad', this)">Fidelización</button>
       <button type="button" class="panel-tab" onclick="cambiarVista('hoy', this)">Resumen de hoy</button>
       <button type="button" class="panel-tab" onclick="cambiarVista('dia', this)">Día específico</button>
@@ -275,6 +282,7 @@
     <!-- VISTA: HOY -->
     <!-- VISTA: PEDIDOS -->
     <div class="vista active" id="vista-pedidos">
+      <div class="aviso-respaldo" id="aviso-respaldo"><span>💾 Hace tiempo que no haces un respaldo de tus datos.</span><span><button type="button" onclick="irARespaldo()" style="font-size:13px; text-decoration:underline">Hacerlo</button><button type="button" aria-label="Cerrar aviso" onclick="document.getElementById('aviso-respaldo').classList.remove('show')">×</button></span></div>
       <p class="panel-error hidden" id="error-pedidos"></p>
       <div class="chips" id="chips-estado"></div>
       <p class="panel-estado"><span class="punto-vivo" id="ped-punto"></span><span id="ped-estado">Conectando...</span></p>
@@ -304,6 +312,32 @@
     </div>
 
     <!-- VISTA: FIDELIZACIÓN (solo admin) -->
+    <!-- VISTA: RESPALDO (solo admin) -->
+    <div class="vista" id="vista-respaldo">
+      <p class="panel-error hidden" id="error-respaldo"></p>
+      <div class="ped-card listo">
+        <b>Respaldo de tus datos</b>
+        <p class="ped-det" id="rs-ultimo" style="margin:6px 0 12px"></p>
+        <p class="ped-det" style="margin:0 0 10px">Descarga archivos CSV (se abren con Excel o Google Sheets). Fechas vacías = todo el historial.</p>
+        <label class="fid-campo">Desde (pedidos, sellos y premios)
+          <input type="date" id="rs-desde" class="clave-input texto"></label>
+        <label class="fid-campo">Hasta
+          <input type="date" id="rs-hasta" class="clave-input texto"></label>
+        <div class="ped-acciones">
+          <button type="button" class="ped-btn sec" onclick="descargarCsv('clientes')">Clientes</button>
+          <button type="button" class="ped-btn sec" onclick="descargarCsv('pedidos')">Pedidos</button>
+          <button type="button" class="ped-btn sec" onclick="descargarCsv('sellos')">Sellos</button>
+          <button type="button" class="ped-btn sec" onclick="descargarCsv('canjes')">Premios canjeados</button>
+        </div>
+        <div class="ped-acciones" style="margin-top:10px"><button type="button" class="ped-btn" onclick="descargarTodo()">Descargar todo</button></div>
+        <p id="rs-msg"></p>
+      </div>
+      <div class="ped-card">
+        <b>Cuida estos archivos</b>
+        <p class="ped-det" style="margin:6px 0 0">Incluyen correos de tus clientes. Guárdalos en un lugar privado (tu Drive personal, por ejemplo) y no los compartas. Se recomienda hacer un respaldo cada una o dos semanas.</p>
+      </div>
+    </div>
+
     <div class="vista" id="vista-fidelidad">
       <p class="panel-error hidden" id="error-fid"></p>
       <div class="ped-card listo">
@@ -481,6 +515,8 @@ async function salirDelPanel(){
 
 function mostrarPanel(){
   document.getElementById('tab-fidelidad').style.display = rolActual === 'admin' ? '' : 'none';
+  document.getElementById('tab-respaldo').style.display = rolActual === 'admin' ? '' : 'none';
+  avisoRespaldo();
   document.getElementById('pantalla-clave').style.display = 'none';
   document.getElementById('pantalla-panel').style.display = 'flex';
 
@@ -597,6 +633,7 @@ function cambiarVista(nombre, boton){
   boton.classList.add('active');
   if(nombre === 'fidelidad') cargarFidelidad();
   if(nombre === 'menu') cargarMenu();
+  if(nombre === 'respaldo') pintarUltimoRespaldo();
   if(nombre === 'clientes' && !document.getElementById('lista-clientes').innerHTML && !document.getElementById('detalle-cliente').innerHTML) buscarClientes();
 }
 
@@ -761,12 +798,14 @@ async function verCliente(uid, mensaje, malo){
   const completa = d.sellos >= d.requeridos;
   const hoyTxt = formatoFechaLocal(new Date());
   const minTxt = formatoFechaLocal(new Date(Date.now() - 30 * 86400000));
-  const sellos = d.ultimos_sellos.map(s => `<li>${esc(s.fecha)} · ${s.origen === 'nfc' ? 'NFC' : 'Manual: ' + esc(s.motivo)}</li>`).join('');
+  const admin = rolActual === 'admin';
+  const sellos = d.ultimos_sellos.map(s => `<li>${esc(s.fecha)} · ${s.origen === 'nfc' ? 'NFC' : 'Manual: ' + esc(s.motivo)}${admin ? ` <button type="button" class="btn-mini peligro" onclick="borrarSello(${Number(s.id)}, '${d.user_id}')">Borrar</button>` : ''}</li>`).join('');
+  const ajustes = d.ultimos_ajustes.map(a => `<li>${esc(a.fecha)} · ${a.delta > 0 ? '+' : ''}${Number(a.delta)} · ${esc(a.motivo)}</li>`).join('');
   const pedidos = d.ultimos_pedidos.map(o => `<li style="margin-bottom:8px">#${esc(o.numero)} · ${esc(o.fecha)} · L. ${Number(o.total).toFixed(2)} · ${esc(o.estado)}
       <br><span class="ped-det">${esc(o.resumen)}</span>
       ${o.sello ? ' <b style="color:var(--salvia)">✔ con sello</b>'
         : (o.estado === 'entregado' ? ` <button type="button" class="btn-mini" onclick="darSelloPedido('${d.user_id}', '${esc(o.fecha)}', ${Number(o.numero)})">Dar sello</button>` : '')}</li>`).join('');
-  const canjes = d.ultimos_canjes.map(c => `<li>${esc(c.fecha)} · ${esc(c.premio)}</li>`).join('');
+  const canjes = d.ultimos_canjes.map(c => `<li>${esc(c.fecha)} · ${esc(c.premio)}${admin ? ` <button type="button" class="btn-mini peligro" onclick="anularCanje(${Number(c.id)}, '${d.user_id}')">Anular</button>` : ''}</li>`).join('');
   document.getElementById('detalle-cliente').innerHTML = `
     <button type="button" class="ped-btn sec" style="margin-bottom:12px" onclick="buscarClientes()">← Volver a la lista</button>
     <div class="ped-card ${completa ? 'listo' : 'entregado'}" style="opacity:1">
@@ -785,12 +824,22 @@ async function verCliente(uid, mensaje, malo){
         <input type="text" id="sm-motivo" class="clave-input texto" maxlength="120" placeholder="Ej: ayer olvidó pedir el sello"></label>
       <button type="button" class="ped-btn" onclick="darSelloManual('${d.user_id}')">Dar sello</button>
     </div>
+    ${admin ? `<div class="ped-card">
+      <b>Corregir cantidad de sellos</b>
+      <p class="ped-det" style="margin:6px 0 0">Pon el total que debería tener. Queda registrado con tu motivo.</p>
+      <label class="fid-campo" style="margin-top:10px">Total de sellos
+        <input type="number" id="fj-total" min="0" max="200" step="1" class="clave-input texto" value="${Number(d.sellos)}"></label>
+      <label class="fid-campo">Motivo (obligatorio)
+        <input type="text" id="fj-motivo" class="clave-input texto" maxlength="120" placeholder="Ej: error al registrar sellos"></label>
+      <button type="button" class="ped-btn" onclick="fijarSellos('${d.user_id}')">Guardar cantidad</button>
+    </div>` : ''}
     <div class="ped-card">
       <b>Pedidos recientes con su cuenta</b><ul class="hist">${pedidos || '<li>Aún no tiene pedidos hechos con su cuenta</li>'}</ul>
     </div>
     <div class="ped-card">
       <b>Últimos sellos</b><ul class="hist">${sellos || '<li>Aún no tiene sellos</li>'}</ul>
       <b style="display:block;margin-top:12px">Premios canjeados</b><ul class="hist">${canjes || '<li>Ninguno todavía</li>'}</ul>
+      ${ajustes ? `<b style="display:block;margin-top:12px">Ajustes de cantidad</b><ul class="hist">${ajustes}</ul>` : ''}
     </div>`;
 }
 
@@ -823,8 +872,8 @@ function refrescarClientes(){
   if(!document.getElementById('vista-clientes').classList.contains('active')) return;
   const activo = document.activeElement;
   if(activo && activo.tagName === 'INPUT' && activo.closest('#vista-clientes')) return;
-  const motivo = document.getElementById('sm-motivo');
-  if(motivo && motivo.value) return;
+  const motivo = document.getElementById('sm-motivo'), motivoFj = document.getElementById('fj-motivo');
+  if((motivo && motivo.value) || (motivoFj && motivoFj.value)) return;
   if(clienteActual) verCliente(clienteActual); else buscarClientes();
 }
 
@@ -1045,6 +1094,98 @@ async function subirFoto(id, input){
   }catch(e){
     avisoMenu('No se pudo subir la foto: ' + e.message, true);
   }
+}
+
+async function fijarSellos(uid){
+  const total = parseInt(document.getElementById('fj-total').value, 10);
+  const { error } = await sb.rpc('fijar_sellos', { p_user: uid, p_total: total, p_motivo: document.getElementById('fj-motivo').value });
+  if(error) return verCliente(uid, error.message, true);
+  verCliente(uid, 'Cantidad de sellos corregida ✔');
+}
+
+async function borrarSello(id, uid){
+  if(!confirm('¿Borrar este sello? Quedará registrado en el historial de cambios.')) return;
+  const { error } = await sb.rpc('borrar_sello', { p_id: id });
+  if(error) return verCliente(uid, error.message, true);
+  verCliente(uid, 'Sello borrado ✔');
+}
+
+async function anularCanje(id, uid){
+  if(!confirm('¿Anular este canje? Los sellos vuelven a la tarjeta del cliente.')) return;
+  const { error } = await sb.rpc('anular_canje', { p_id: id });
+  if(error) return verCliente(uid, error.message, true);
+  verCliente(uid, 'Canje anulado ✔ (los sellos volvieron a la tarjeta)');
+}
+
+// ===================== VISTA: RESPALDO (CSV) =====================
+const CLAVE_RESPALDO = 'agape_ultimo_respaldo';
+const NOMBRES_CSV = { clientes: 'clientes', pedidos: 'pedidos', sellos: 'sellos', canjes: 'premios-canjeados' };
+
+function diasDesdeRespaldo(){
+  try{
+    const t = parseInt(localStorage.getItem(CLAVE_RESPALDO) || '', 10);
+    return t ? Math.floor((Date.now() - t) / 86400000) : null;
+  }catch(e){ return null; }
+}
+
+function pintarUltimoRespaldo(){
+  const d = diasDesdeRespaldo(), el = document.getElementById('rs-ultimo');
+  if(d === null){ el.innerHTML = '<b style="color:var(--rojo)">Aún no has descargado ningún respaldo desde este navegador.</b>'; }
+  else if(d > 14){ el.innerHTML = `<b style="color:var(--rojo)">Último respaldo: hace ${d} días. Conviene hacer uno nuevo.</b>`; }
+  else { el.innerHTML = `<b style="color:var(--salvia)">Último respaldo: ${d === 0 ? 'hoy' : 'hace ' + d + (d === 1 ? ' día' : ' días')} ✔</b>`; }
+}
+
+function avisoRespaldo(){
+  const d = diasDesdeRespaldo();
+  document.getElementById('aviso-respaldo').classList.toggle('show', rolActual === 'admin' && (d === null || d > 14));
+}
+
+function irARespaldo(){
+  const tab = document.getElementById('tab-respaldo');
+  cambiarVista('respaldo', tab);
+}
+
+function csvCelda(v){
+  if(typeof v === 'number') return String(v);
+  let t = v == null ? '' : String(v);
+  if(/^[=+\-@\t\r]/.test(t)) t = "'" + t;                 // evita que Excel ejecute fórmulas
+  return '"' + t.replace(/"/g, '""') + '"';
+}
+
+function aCsv(filas){
+  const cols = Object.keys(filas[0]);
+  const cab = cols.map(c => csvCelda(c.replace(/_/g, ' '))).join(',');
+  return [cab].concat(filas.map(f => cols.map(c => csvCelda(f[c])).join(','))).join('\r\n');
+}
+
+async function descargarCsv(tipo, silencioso){
+  const msg = document.getElementById('rs-msg');
+  const { data, error } = await sb.rpc('exportar_datos', {
+    p_tipo: tipo, p_desde: document.getElementById('rs-desde').value || null, p_hasta: document.getElementById('rs-hasta').value || null });
+  if(error){ msg.className = 'msg-mal'; msg.innerText = error.message; return false; }
+  if(!data || !data.length){
+    if(!silencioso){ msg.className = 'msg-mal'; msg.innerText = 'No hay datos de "' + tipo + '" en ese rango.'; }
+    return false;
+  }
+  const blob = new Blob(['\ufeff' + aCsv(data)], { type: 'text/csv;charset=utf-8' });   // BOM: Excel respeta las tildes
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'agape-' + NOMBRES_CSV[tipo] + '-' + formatoFechaLocal(new Date()) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  try{ localStorage.setItem(CLAVE_RESPALDO, String(Date.now())); }catch(e){}
+  msg.className = 'msg-ok'; msg.innerText = 'Descargado: ' + a.download + ' (' + data.length + ' filas) ✔';
+  pintarUltimoRespaldo(); avisoRespaldo();
+  return true;
+}
+
+async function descargarTodo(){
+  for(const t of ['clientes', 'pedidos', 'sellos', 'canjes']){
+    await descargarCsv(t, true);
+    await new Promise(r => setTimeout(r, 700));   // el navegador puede pedir permiso para varias descargas
+  }
+  const msg = document.getElementById('rs-msg');
+  msg.className = 'msg-ok'; msg.innerText = 'Listo ✔ Revisa tu carpeta de descargas (si el navegador pidió permiso, acéptalo).';
 }
 
 // ===================== UTILIDAD COMÚN DE FETCH =====================
