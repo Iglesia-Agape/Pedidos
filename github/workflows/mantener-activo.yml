@@ -1,0 +1,24 @@
+# Mantiene activo el proyecto gratis de Supabase (que se pausa tras 1 semana sin actividad).
+# Hace una consulta mínima al menú cada 3 días. Es gratis (GitHub Actions) y no toca tus datos.
+#
+# Dónde va este archivo en tu repo de GitHub:  .github/workflows/mantener-activo.yml
+name: Mantener Supabase activo
+
+on:
+  schedule:
+    - cron: '17 14 */3 * *'    # cada 3 días, a las 14:17 UTC
+  workflow_dispatch:            # permite ejecutarlo a mano desde la pestaña "Actions"
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar el menú público de Ágape
+        run: |
+          curl --fail --silent --show-error --max-time 30 \
+            -X POST "https://onqlrygwoxfsziploetf.supabase.co/rest/v1/rpc/menu_publico" \
+            -H "apikey: sb_publishable_yTP3B115RtIf8iegvU7k3A_dnJGZayF" \
+            -H "Content-Type: application/json" \
+            -d '{}' | head -c 300
+          echo
+          echo "Supabase respondió correctamente."
