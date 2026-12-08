@@ -151,13 +151,13 @@
   .qty-flag.show{opacity:1; transform:scale(1);}
 
   .product-img-wrap{
-    width:100%; aspect-ratio:4/3; border-radius:14px;
+    width:100%; aspect-ratio:1/1; border-radius:14px;
     background:var(--crema-2); margin-bottom:10px;
     display:flex; align-items:center; justify-content:center;
     overflow:hidden; border:1px solid var(--linea);
   }
   .product-img{
-    width:100%; height:100%; object-fit:contain; padding:8px;
+    width:100%; height:100%; object-fit:cover; padding:0;
   }
 
   .product-card h3.pname{
@@ -520,7 +520,7 @@
       grid-template-areas:"img name name" "img sel sel" "img price ctrl";
       column-gap:10px; row-gap:3px; align-items:center; text-align:left; padding:10px 12px;}
     .product-img-wrap{grid-area:img; width:68px; aspect-ratio:1; margin:0; border-radius:12px; align-self:start;}
-    .product-img{padding:4px;}
+    .product-img{padding:0;}
     .product-card h3.pname{grid-area:name; min-height:0; align-items:flex-start; text-align:left; font-size:15px; padding-right:24px; margin:0;}
     .size-selector{grid-area:sel; justify-content:flex-start; margin:2px 0;}
     .size-btn{padding:5px 12px;}
@@ -652,45 +652,45 @@ window.POSTRES_SERVIDOR = [];
 const IMG_POSTRE = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="#F1E6D2"/><text x="150" y="185" font-size="120" text-anchor="middle">🍰</text></svg>');
 
 const MENU = {
-    'c_ame8': { nombre: 'Americano', precio: 35, img: 'americano.jpg', cat: 'calientes', sizes:{'8oz':35,'12oz':40}, sizeGroup:'card_americano' },
-    'c_ame12': { nombre: 'Americano', precio: 40, img: 'americano.jpg', cat: 'calientes', hidden:true },
-    'c_esp8': { nombre: 'Espresso', precio: 25, img: 'espresso.jpg', cat: 'calientes', vol:'8oz' },
-    'c_cort8': { nombre: 'Cortadito', precio: 25, img: 'cortadito.jfif', cat: 'calientes', vol:'8oz' },
-    'c_cap8': { nombre: 'Capuchino', precio: 60, img: 'capuchino.jpg', cat: 'calientes', sizes:{'8oz':60,'12oz':65}, sizeGroup:'card_capuchino' },
-    'c_cap12': { nombre: 'Capuchino', precio: 65, img: 'capuchino.jpg', cat: 'calientes', hidden:true },
-    'c_lat8': { nombre: 'Latte', precio: 60, img: 'latte.jpg', cat: 'calientes', sizes:{'8oz':60,'12oz':65}, sizeGroup:'card_latte' },
-    'c_lat12': { nombre: 'Latte', precio: 65, img: 'latte.jpg', cat: 'calientes', hidden:true },
-    'c_bom8': { nombre: 'Café Bombón', precio: 65, img: 'bombon.jpeg', cat: 'calientes', vol:'8oz' },
-    'c_moc12': { nombre: 'Mocha', precio: 70, img: 'mocha.jpg', cat: 'calientes', vol:'12oz' },
-    'c_chai8': { nombre: 'Chai Caliente', precio: 60, img: 'chai.jfif', cat: 'calientes', sizes:{'8oz':60,'12oz':65}, sizeGroup:'card_chaicaliente' },
-    'c_chai12': { nombre: 'Chai Caliente', precio: 65, img: 'chai.jfif', cat: 'calientes', hidden:true },
-    'c_pin8': { nombre: 'Pinol', precio: 55, img: 'pinol.jpg', cat: 'calientes', sizes:{'8oz':55,'12oz':60}, sizeGroup:'card_pinol' },
-    'c_pin12': { nombre: 'Pinol', precio: 60, img: 'pinol.jpg', cat: 'calientes', hidden:true },
-    'c_cho8': { nombre: 'Chocolate', precio: 60, img: 'chocolate.jpg', cat: 'calientes', sizes:{'8oz':60,'12oz':65}, sizeGroup:'card_chocolate' },
-    'c_cho12': { nombre: 'Chocolate', precio: 65, img: 'chocolate.jpg', cat: 'calientes', hidden:true },
-    'c_te12': { nombre: 'Té (Sabores)', precio: 25, img: 'te.jpg', cat: 'calientes', vol:'12oz' },
-    'c_tis12': { nombre: 'Tisanas', precio: 75, img: 'tisanas.jpg', cat: 'calientes', vol:'12oz' },
+    'c_ame8': { nombre: 'Americano', precio: 35, img: 'img/c_ame8.webp', cat: 'calientes', sizes:{'8oz':35,'12oz':40}, sizeGroup:'card_americano' },
+    'c_ame12': { nombre: 'Americano', precio: 40, img: 'img/c_ame12.webp', cat: 'calientes', hidden:true },
+    'c_esp8': { nombre: 'Espresso', precio: 25, img: 'img/c_esp8.webp', cat: 'calientes', vol:'8oz' },
+    'c_cort8': { nombre: 'Cortadito', precio: 25, img: 'img/c_cort8.webp', cat: 'calientes', vol:'8oz' },
+    'c_cap8': { nombre: 'Capuchino', precio: 60, img: 'img/c_cap8.webp', cat: 'calientes', sizes:{'8oz':60,'12oz':65}, sizeGroup:'card_capuchino' },
+    'c_cap12': { nombre: 'Capuchino', precio: 65, img: 'img/c_cap12.webp', cat: 'calientes', hidden:true },
+    'c_lat8': { nombre: 'Latte', precio: 60, img: 'img/c_lat8.webp', cat: 'calientes', sizes:{'8oz':60,'12oz':65}, sizeGroup:'card_latte' },
+    'c_lat12': { nombre: 'Latte', precio: 65, img: 'img/c_lat12.webp', cat: 'calientes', hidden:true },
+    'c_bom8': { nombre: 'Café Bombón', precio: 65, img: 'img/c_bom8.webp', cat: 'calientes', vol:'8oz' },
+    'c_moc12': { nombre: 'Mocha', precio: 70, img: 'img/c_moc12.webp', cat: 'calientes', vol:'12oz' },
+    'c_chai8': { nombre: 'Chai Caliente', precio: 60, img: 'img/c_chai8.webp', cat: 'calientes', sizes:{'8oz':60,'12oz':65}, sizeGroup:'card_chaicaliente' },
+    'c_chai12': { nombre: 'Chai Caliente', precio: 65, img: 'img/c_chai12.webp', cat: 'calientes', hidden:true },
+    'c_pin8': { nombre: 'Pinol', precio: 55, img: 'img/c_pin8.webp', cat: 'calientes', sizes:{'8oz':55,'12oz':60}, sizeGroup:'card_pinol' },
+    'c_pin12': { nombre: 'Pinol', precio: 60, img: 'img/c_pin12.webp', cat: 'calientes', hidden:true },
+    'c_cho8': { nombre: 'Chocolate', precio: 60, img: 'img/c_cho8.webp', cat: 'calientes', sizes:{'8oz':60,'12oz':65}, sizeGroup:'card_chocolate' },
+    'c_cho12': { nombre: 'Chocolate', precio: 65, img: 'img/c_cho12.webp', cat: 'calientes', hidden:true },
+    'c_te12': { nombre: 'Té (Sabores)', precio: 25, img: 'img/c_te12.webp', cat: 'calientes', vol:'12oz' },
+    'c_tis12': { nombre: 'Tisanas', precio: 75, img: 'img/c_tis12.webp', cat: 'calientes', vol:'12oz' },
 
-    'f_bat_fre': { nombre: 'Batido Fresa', precio: 65, img: 'batidofresa.jfif', cat: 'heladas', vol:'16oz' },
-    'f_bat_ban': { nombre: 'Batido Banano', precio: 65, img: 'batidobanana.jfif', cat: 'heladas', vol:'16oz' },
-    'f_bat_cho': { nombre: 'Batido Chocolate', precio: 65, img: 'batidochoco.jfif', cat: 'heladas', vol:'16oz' },
-    'f_sm_man': { nombre: 'Smoothie Mango', precio: 65, img: 'smotmango.jfif', cat: 'heladas', vol:'16oz' },
-    'f_sm_fre': { nombre: 'Smoothie Fresa', precio: 65, img: 'smotfresa.jfif', cat: 'heladas', vol:'16oz' },
-    'f_sm_mv': { nombre: 'Smoothie Manzana Verde', precio: 65, img: 'smotmanza.jfif', cat: 'heladas', vol:'16oz' },
-    'f_sm_ma': { nombre: 'Smoothie Mora Azul', precio: 65, img: 'smotmora.jpg', cat: 'heladas', vol:'16oz' },
-    'f_sm_pc': { nombre: 'Smoothie Piña Colada', precio: 65, img: 'smotpi.jpg', cat: 'heladas', vol:'16oz' },
-    'f_sm_san': { nombre: 'Smoothie Sandía', precio: 65, img: 'smotsandia.jfif', cat: 'heladas', vol:'16oz' },
-    'f_sm_mar': { nombre: 'Smoothie Maracuyá', precio: 65, img: 'smotmara.avif', cat: 'heladas', vol:'16oz' },
-    'f_sm_lfm': { nombre: 'Limón con Fresa/Menta', precio: 70, img: 'limofresa.jfif', cat: 'heladas', vol:'16oz' },
-    'f_lim50': { nombre: 'Limonada Menta/Fresa', precio: 50, img: 'limofresa.jfif', cat: 'heladas', vol:'16oz' },
-    'f_fr_oreo': { nombre: 'Frappé de Oreo', precio: 75, img: 'frapeoreo.jfif', cat: 'heladas', vol:'16oz' },
-    'f_ic_lat': { nombre: 'Iced Latte', precio: 65, img: 'icedlatte.jfif', cat: 'heladas', vol:'16oz' },
-    'f_ic_car': { nombre: 'Iced Caramel Latte', precio: 70, img: 'icedcaramellatte.jfif', cat: 'heladas', vol:'16oz' },
-    'f_ic_or': { nombre: 'Iced Caramel Oreo', precio: 70, img: 'icedcarameloreo.jfif', cat: 'heladas', vol:'16oz' },
-    'f_chai': { nombre: 'Chai Frío', precio: 70, img: 'chaifrio.jfif', cat: 'heladas', vol:'16oz' },
-    'f_te': { nombre: 'Té Frío', precio: 50, img: 'tefrio.jfif', cat: 'heladas', vol:'16oz' },
-    'f_jug': { nombre: 'Jugos', precio: 50, img: 'jugos.jfif', cat: 'heladas', vol:'16oz' },
-    'f_gran': { nombre: 'Granita de Café', precio: 60, img: 'granitacafe.jfif', cat: 'heladas', vol:'16oz' }
+    'f_bat_fre': { nombre: 'Batido Fresa', precio: 65, img: 'img/f_bat_fre.webp', cat: 'heladas', vol:'16oz' },
+    'f_bat_ban': { nombre: 'Batido Banano', precio: 65, img: 'img/f_bat_ban.webp', cat: 'heladas', vol:'16oz' },
+    'f_bat_cho': { nombre: 'Batido Chocolate', precio: 65, img: 'img/f_bat_cho.webp', cat: 'heladas', vol:'16oz' },
+    'f_sm_man': { nombre: 'Smoothie Mango', precio: 65, img: 'img/f_sm_man.webp', cat: 'heladas', vol:'16oz' },
+    'f_sm_fre': { nombre: 'Smoothie Fresa', precio: 65, img: 'img/f_sm_fre.webp', cat: 'heladas', vol:'16oz' },
+    'f_sm_mv': { nombre: 'Smoothie Manzana Verde', precio: 65, img: 'img/f_sm_mv.webp', cat: 'heladas', vol:'16oz' },
+    'f_sm_ma': { nombre: 'Smoothie Mora Azul', precio: 65, img: 'img/f_sm_ma.webp', cat: 'heladas', vol:'16oz' },
+    'f_sm_pc': { nombre: 'Smoothie Piña Colada', precio: 65, img: 'img/f_sm_pc.webp', cat: 'heladas', vol:'16oz' },
+    'f_sm_san': { nombre: 'Smoothie Sandía', precio: 65, img: 'img/f_sm_san.webp', cat: 'heladas', vol:'16oz' },
+    'f_sm_mar': { nombre: 'Smoothie Maracuyá', precio: 65, img: 'img/f_sm_mar.webp', cat: 'heladas', vol:'16oz' },
+    'f_sm_lfm': { nombre: 'Limón con Fresa/Menta', precio: 70, img: 'img/f_sm_lfm.webp', cat: 'heladas', vol:'16oz' },
+    'f_lim50': { nombre: 'Limonada Menta/Fresa', precio: 50, img: 'img/f_lim50.webp', cat: 'heladas', vol:'16oz' },
+    'f_fr_oreo': { nombre: 'Frappé de Oreo', precio: 75, img: 'img/f_fr_oreo.webp', cat: 'heladas', vol:'16oz' },
+    'f_ic_lat': { nombre: 'Iced Latte', precio: 65, img: 'img/f_ic_lat.webp', cat: 'heladas', vol:'16oz' },
+    'f_ic_car': { nombre: 'Iced Caramel Latte', precio: 70, img: 'img/f_ic_car.webp', cat: 'heladas', vol:'16oz' },
+    'f_ic_or': { nombre: 'Iced Caramel Oreo', precio: 70, img: 'img/f_ic_or.webp', cat: 'heladas', vol:'16oz' },
+    'f_chai': { nombre: 'Chai Frío', precio: 70, img: 'img/f_chai.webp', cat: 'heladas', vol:'16oz' },
+    'f_te': { nombre: 'Té Frío', precio: 50, img: 'img/f_te.webp', cat: 'heladas', vol:'16oz' },
+    'f_jug': { nombre: 'Jugos', precio: 50, img: 'img/f_jug.webp', cat: 'heladas', vol:'16oz' },
+    'f_gran': { nombre: 'Granita de Café', precio: 60, img: 'img/f_gran.webp', cat: 'heladas', vol:'16oz' }
 };
 
 const cantidades = {};
