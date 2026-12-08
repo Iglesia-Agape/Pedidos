@@ -1032,9 +1032,19 @@ async function agotadoRapido(id, agotado){
   avisoMenu(agotado ? 'Marcado como agotado ✔' : 'Disponible de nuevo ✔');
 }
 
+// Las fotos viven en Supabase Storage (bucket "menu"). Al reemplazar o borrar, se elimina el archivo viejo.
+function rutaStorage(url){
+  const m = String(url || '').match(/\/object\/public\/menu\/(.+)$/);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+async function borrarFotoVieja(url){
+  const ruta = rutaStorage(url);
+  if(ruta){ try{ await sb.storage.from('menu').remove([ruta]); }catch(e){} }
+}
+
 async function guardarProd(id, imgNueva){
   const p = menuCache.find(x => x.id === id);
-  if(!p) return;
+  if(!p) return false;
   const el = suf => document.getElementById('mn-' + suf + '-' + id);
   const datos = {
     nombre: el('nombre') ? el('nombre').value : p.nombre,
@@ -1044,10 +1054,11 @@ async function guardarProd(id, imgNueva){
     img: imgNueva || p.img || null };
   const { error } = await sb.rpc('guardar_producto', {
     p_id: id, p_nombre: datos.nombre, p_precio: datos.precio, p_visible: datos.visible, p_disponible: datos.disponible, p_img: datos.img });
-  if(error){ avisoMenu(error.message, true); return; }
+  if(error){ avisoMenu(error.message, true); return false; }
   Object.assign(p, datos);
-  avisoMenu('Guardado ✔');
+  avisoMenu('Guardado ✔ Los clientes lo verán en menos de un minuto.');
   if(imgNueva) renderMenu();
+  return true;
 }
 
 async function nuevoPostre(){
@@ -1060,8 +1071,10 @@ async function nuevoPostre(){
 
 async function borrarProd(id){
   if(!confirm('¿Borrar este postre del menú? Los pedidos anteriores no se afectan.')) return;
+  const fotoVieja = (menuCache.find(x => x.id === id) || {}).img;
   const { error } = await sb.rpc('borrar_producto', { p_id: id });
   if(error){ avisoMenu(error.message, true); return; }
+  await borrarFotoVieja(fotoVieja);
   cargarMenu();
 }
 
@@ -1090,7 +1103,9 @@ async function subirFoto(id, input){
     const ruta = id + '-' + Date.now() + '.jpg';
     const { error } = await sb.storage.from('menu').upload(ruta, blob, { contentType: 'image/jpeg' });
     if(error) throw error;
-    await guardarProd(id, sb.storage.from('menu').getPublicUrl(ruta).data.publicUrl);
+    const anterior = (menuCache.find(x => x.id === id) || {}).img;
+    const guardado = await guardarProd(id, sb.storage.from('menu').getPublicUrl(ruta).data.publicUrl);
+    if(guardado) await borrarFotoVieja(anterior);
   }catch(e){
     avisoMenu('No se pudo subir la foto: ' + e.message, true);
   }
