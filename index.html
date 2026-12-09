@@ -492,8 +492,12 @@
   .pedido-a button{background:none; border:none; color:var(--salvia); font-weight:700; cursor:pointer; font-size:13px; text-decoration:underline; font-family:'Inter',sans-serif;}
 
   /* ===== SEGUIMIENTO DE PEDIDOS (varios a la vez) ===== */
-  .tray-pedidos{display:none; flex-direction:column; gap:8px; padding:10px 14px 0; max-width:680px; margin:0 auto;}
+  /* El aviso de pedidos se queda pegado bajo la cabecera mientras el cliente baja el menú. */
+  .tray-pedidos{display:none; flex-direction:column; gap:8px; padding:10px 14px 8px; max-width:680px; margin:0 auto;
+    position:sticky; top:var(--header-h, 128px); z-index:950; background:var(--crema);
+    box-shadow:0 8px 14px -10px rgba(44,24,16,.35);}
   .tray-pedidos.show{display:flex;}
+  @media (min-width:700px){ .tray-pedidos{position:static; box-shadow:none;} }
   .tray-fila{display:flex; align-items:center; gap:12px; background:#fff; border:1px solid var(--linea); border-left:5px solid var(--caramelo);
     border-radius:14px; padding:10px 12px; box-shadow:0 4px 14px rgba(44,24,16,.08); font-size:14px; color:var(--espresso);}
   .tray-fila.listo{background:var(--salvia); border-color:var(--salvia-dark); color:#fff; animation:trayPulso 1.6s ease-in-out infinite;}
@@ -705,6 +709,9 @@ const MENU = {
 
 const cantidades = {};
 Object.keys(MENU).forEach(id => cantidades[id] = 0);
+
+// Máximo por producto: evita 30 cafés por toques rápidos en la tablet o el celular.
+const MAX_POR_PRODUCTO = 20;
 
 // Relación explícita tamaño -> id real del MENU (clave para el cálculo de totales)
 const RELACION_TAMANOS = {
@@ -1005,6 +1012,7 @@ function cambiarSimple(id, valor){
   if(!elemento) return;
   let nuevo = (cantidades[id]||0) + valor;
   nuevo = nuevo < 0 ? 0 : nuevo;
+  if(nuevo > MAX_POR_PRODUCTO){ nuevo = MAX_POR_PRODUCTO; mostrarToast('Máximo ' + MAX_POR_PRODUCTO + ' por producto.'); }
   cantidades[id] = nuevo;
   elemento.innerText = nuevo;
   actualizarFlag(id);
@@ -1028,6 +1036,7 @@ function cambiarConTamano(cardId, valor){
 
   let nuevo = (cantidades[idReal]||0) + valor;
   nuevo = nuevo < 0 ? 0 : nuevo;
+  if(nuevo > MAX_POR_PRODUCTO){ nuevo = MAX_POR_PRODUCTO; mostrarToast('Máximo ' + MAX_POR_PRODUCTO + ' por producto.'); }
   cantidades[idReal] = nuevo;
   document.getElementById(idReal).innerText = nuevo;
   actualizarFlagGrupo(cardId);
@@ -1586,6 +1595,17 @@ function restaurarSeguimiento(){
 }
 setTimeout(restaurarSeguimiento, 0);
 
+// Alto real de la cabecera: el aviso de pedidos se pega justo debajo de ella.
+function medirCabecera(){
+  const h = document.querySelector('.app-header');
+  if(h) document.documentElement.style.setProperty('--header-h', h.offsetHeight + 'px');
+}
+medirCabecera();
+window.addEventListener('resize', medirCabecera);
+window.addEventListener('orientationchange', medirCabecera);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(medirCabecera).catch(() => {});
+setTimeout(medirCabecera, 600);
+
 // ===================== MIS PEDIDOS / REPETIR =====================
 let misPedidosCache = [];
 
@@ -1613,6 +1633,7 @@ function grupoDeTamano(id){
 function ponerCantidad(id, cant){
   const el = document.getElementById(id);
   if(!el) return false;
+  cant = Math.max(0, Math.min(MAX_POR_PRODUCTO, Number(cant) || 0));
   cantidades[id] = cant;
   el.innerText = cant;
   try{ const g = grupoDeTamano(id); if(g) actualizarFlagGrupo(g); else actualizarFlag(id); }catch(e){}
