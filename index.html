@@ -8,6 +8,10 @@
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFDElEQVR4nN2XeWyURRTA38x831J6H7s2hqOUtnTZLRuueoAWKqAcmhAJkBAiiDGAEUkgKqCxJBrRGCBEggZIrFFBAQMUKloOW4tQ0tJCEROkbSgtV1va7tLu0W/mPf9YF2rU3a+UhMT395v3fvPOGUZEBA9ReF+UEfHhAnAeVFdKPTCYiAChDLXdbvVd/L3WAwAghADO+QOB0Pqgq2/buaUrZ6SrTQgtZnLeFH1Epl1DxLuRuR+JeJIxBgAE1hQbU0pFt7TcxB9KitjiZXPpXG31nf5GwhQ6IgEA8LyJ+eLs+co4l8PlyxiaGVj77gpeVX1G/hsEIpoCMwXAGAMiYgvmLRJJ8UlUc6EqerRrvNdQxoAvd+3wI6L8S+euY865qdT0BQAAQF/80lLtanOTXvTjfmtaWmagobFBVlVXGIwxUKhCjunk6TLj5KkyBAjfvqarh3MORAT5eVP1fV8XS6fD5fV2d8tRdpe//HQZJyLQhEaV1RVq976vPJs//dh7/UazAXCvk/oF0MsQy8rItmze8Jll7JhczevtHoio/Iwx2PVdof+9D97yHj1xRAlNY5yLiDZNt2Eorx6P2yguKcK6+kscgPTE5GSWNmSYt6Oz3X/t5jXf1PzpYujgYbrf74tyOkYJAAhbC8zMLlCoQHBBJ0pLjHXvr+Ytt25oMTGxEBU1EHTNAhaLBV+YOadr9Yo1MQAQ+dq9JGIKEBEEF3C8tMR4u2AlPJM3jZa98kZgRJZDGYYBjDFMSkxWu/cWxv38yzEJACClDI5rityGYSPQawyr5auW9Gwo2KQ1XbuiKs+egcfHT8CGK5d5VoZdTHwij+YsnMHb2tugaPdRSkxM0gFCQyyCUBiRUhIR0ZZtn/i+2VMYICI5eUZujzM3jcbnjVQHD3/vbWm51UVEtHX7Jl96jpV2fLHN3/tsJAmbAiE4ICLW1FbRlLxnxdWmRvQH/Dz1kUdBCM6k7IEPNxYwRKT8p6fyuNh4Ki0/xhFRCWGuFP4TIBh+Bq23W+lOlwdstlTmdneAlJL5/F4YMmiYSk6yUWn58QF1DZelwz5KyxqeLa9creft7beDA8hEDUQAAHC7O8kwDMY5B0MajDEGAb8fchwu1dTcyNzuDlFWfhwBgE2cMAk7PW52p8sTPGzirRWxCzQh7o5SXdeJ8+BYHpntVLW/1QhN1+FA8R6mlMRp+dO5xWJR5qovAkDIhtVqYwwYdHS2k82aCpwLio2NpyGD0qCypkKMG/2YXDh/iSGlInu2UzjtLiN6YDTrbSPsBcMBEBHExyVwW4oNLlw8j089OYnHxcRRQkIiDk/PhDdXrgsITWcHi/fpRKQWzFukvbp4OSbEJ3KzAGHngFIKhBCw98CunrLyE7h1407L6rWvyeiYGIyOioPDP+3XHdlOWVH16wCnPafn28JDAoJR7X8KAIJtSEQwe9Zcra29FfYf2qvWv/MRvPj8fNXV7WFLX35dzpw+W9lSUrG+oU4/V1stAYgpVGb9R94FoSXU1NxoLFo6H8eNzuXPTZlF3d5uda62Uhw5Wmzp6fGD1ZpqfL6lkNLTMixEZPqdaGoZhSBu3LxurFu/is6cPcWlNAQhsZRkmxo7JleuWVXAhw5O04moL01gDqA3BABgXf0ldbnuDyJAyEjPguwRDg0AOBECY317IZsGALg3nP55QwIkAt5H530GCAki/g2mP/+C+wJ4kHL/6P8XgD8B3ffuc2P9ZTkAAAAASUVORK5CYII=">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ágape Coffee">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -30,6 +34,7 @@
   }
 
   *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
   html,body{margin:0;padding:0;}
   body{
     font-family:'Inter',system-ui,sans-serif;
@@ -219,7 +224,7 @@
   /* ===== FOOTER FLOTANTE ===== */
   .footer-order{
     position:fixed; left:0; right:0; bottom:0; z-index:900; pointer-events:none;
-    padding:10px 14px max(12px, env(safe-area-inset-bottom));
+    padding:10px max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
     transition:transform .3s cubic-bezier(.32,.72,0,1), opacity .2s;
   }
   .footer-order.vacio{transform:translateY(130%); opacity:0;}
@@ -291,7 +296,7 @@
 
   /* ===== EXITO ===== */
   #pantalla-exito{
-    display:none; min-height:100vh; align-items:center; justify-content:center;
+    display:none; min-height:100vh; min-height:100dvh; align-items:center; justify-content:center;
     padding:24px; flex-direction:column;
   }
   .exito-card{
@@ -438,7 +443,7 @@
   .cuenta-btn.sec{background:var(--crema-2); color:var(--espresso); border:1.5px solid var(--linea);}
   .cuenta-overlay{position:fixed; inset:0; background:rgba(44,24,16,.5); display:none; align-items:flex-end; justify-content:center; z-index:1500;}
   .cuenta-overlay.open{display:flex;}
-  .cuenta-panel{background:#fff; width:100%; max-width:480px; border-radius:24px 24px 0 0; padding:24px 22px calc(24px + env(safe-area-inset-bottom,0px)); max-height:90vh; overflow:auto;}
+  .cuenta-panel{background:#fff; width:100%; max-width:480px; border-radius:24px 24px 0 0; padding:24px 22px calc(24px + env(safe-area-inset-bottom,0px)); max-height:90vh; overflow:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;}
   .cuenta-panel h2{font-size:22px; margin-bottom:6px;}
   .cuenta-panel p{color:var(--tostado); font-size:14px; line-height:1.5; margin:6px 0 12px;}
   .cuenta-puntos{font-size:24px; letter-spacing:4px; color:var(--salvia); margin:10px 0; word-break:break-all; line-height:1.3;}
@@ -469,9 +474,9 @@
     .ig-link{width:38px; height:38px;}
     .brand-right{gap:8px;}
   }
-  .resumen-panel{max-height:92vh;}
-  .resumen-lista{overflow-y:auto; flex:1 1 auto; min-height:60px;}
-  .resumen-footer{flex:0 0 auto; max-height:64vh; overflow-y:auto;}
+  .resumen-panel{max-height:92vh; max-height:92dvh; overscroll-behavior:contain;}
+  .resumen-lista{overflow-y:auto; flex:1 1 auto; min-height:60px; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;}
+  .resumen-footer{flex:0 0 auto; max-height:64vh; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;}
   .resumen-item{align-items:center; gap:10px;}
   .rs-ctrl{display:flex; align-items:center; gap:8px; margin-top:6px;}
   .rs-btn{width:32px; height:32px; border-radius:50%; border:1.5px solid var(--linea); background:#fff; font-size:18px; font-weight:700;
@@ -497,7 +502,8 @@
   .tray-ico{font-size:22px;}
   .tray-txt{flex:1; line-height:1.3; min-width:0;}
   .tray-txt small{font-size:12.5px; opacity:.85; font-weight:600;}
-  .tray-fila button{border:none; background:transparent; color:inherit; font-size:22px; cursor:pointer; line-height:1; padding:4px 6px;}
+  .tray-fila button{border:none; background:transparent; color:inherit; font-size:26px; cursor:pointer; line-height:1; padding:6px 10px; min-width:44px; min-height:44px;}
+
   .tray-mas{text-align:center; font-size:12.5px; color:var(--tostado);}
   @keyframes trayPulso{0%,100%{box-shadow:0 0 0 0 rgba(61,90,69,.45)} 50%{box-shadow:0 0 0 7px rgba(61,90,69,0)}}
   /* ===== SIN ZOOM AL TOCAR RÁPIDO (+ varias veces) EN CELULAR ===== */
@@ -1446,6 +1452,37 @@ const TEXTO_ESTADO = {
   entregado: ['✔️', 'Entregado. ¡Gracias!'],
   cancelado: ['⚠️', 'Cancelado. Pregunta en barra'] };
 
+// --- Aviso con sonido: iOS solo deja sonar después de un toque del cliente ---
+let audioCtx = null;
+function desbloquearAudio(){
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    if(!audioCtx) audioCtx = new AC();
+    // iOS puede dejar el audio en "interrupted" (llamada, otra app) además de "suspended".
+    if(audioCtx.state !== 'running') audioCtx.resume();
+  }catch(e){}
+}
+function sonarAviso(){
+  try{
+    if(!audioCtx || audioCtx.state !== 'running') return;
+    const t0 = audioCtx.currentTime;
+    [0, 0.3].forEach((d, i) => {
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(i ? 1046 : 784, t0 + d);
+      g.gain.setValueAtTime(0.0001, t0 + d);
+      g.gain.exponentialRampToValueAtTime(0.22, t0 + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.22);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(t0 + d);
+      osc.stop(t0 + d + 0.26);
+    });
+  }catch(e){}
+}
+['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev =>
+  document.addEventListener(ev, desbloquearAudio, { passive: true }));
+
 function guardarSeguimientos(){
   try{
     localStorage.setItem(CLAVE_SEGUIMIENTO, JSON.stringify(
@@ -1480,17 +1517,23 @@ function quitarSeguimiento(numero){
   pintarSeguimientos();
 }
 
+let consultandoEstados = false;
 async function consultarEstados(){
   const activos = seguimientos.filter(s => !s.final);
   if(!activos.length){ clearInterval(timerSeguimiento); timerSeguimiento = null; return; }
-  if(document.hidden) return;
-  const res = await Promise.all(activos.map(s =>
-    sb.rpc('estado_pedido', { p_numero: s.numero, p_nombre: s.nombre }).then(r => r, () => ({ error: true }))));
+  if(document.hidden || consultandoEstados) return;
+  consultandoEstados = true;
+  let res;
+  try{
+    res = await Promise.all(activos.map(s =>
+      sb.rpc('estado_pedido', { p_numero: s.numero, p_nombre: s.nombre }).then(r => r, () => ({ error: true }))));
+  }finally{ consultandoEstados = false; }
   activos.forEach((s, i) => {
     const r = res[i];
     if(!r || r.error) return;
     if(!r.data){ s.final = true; setTimeout(() => quitarSeguimiento(s.numero), 100); return; }   // otro día / no encontrado
     if(s.estado && s.estado !== r.data && r.data === 'listo'){
+      sonarAviso();
       try{ if(navigator.vibrate) navigator.vibrate([200, 100, 200]); }catch(e){}
     }
     s.estado = r.data;
@@ -1507,6 +1550,16 @@ function iniciarTemporizadorSeguimiento(){
   clearInterval(timerSeguimiento);
   timerSeguimiento = setInterval(consultarEstados, 8000);
 }
+
+// Al volver a la app (o al volver con el botón Atrás en iOS) se consulta al momento,
+// sin esperar los 8 segundos del temporizador.
+function refrescarEstadosAhora(){
+  desbloquearAudio();
+  if(seguimientos.some(s => !s.final)) consultarEstados();
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden) refrescarEstadosAhora(); });
+window.addEventListener('pageshow', refrescarEstadosAhora);
+window.addEventListener('focus', refrescarEstadosAhora);
 
 function empezarSeguimiento(numero, nombre){
   seguimientos = seguimientos.filter(s => s.numero !== numero);
