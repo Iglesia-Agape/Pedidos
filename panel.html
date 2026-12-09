@@ -249,6 +249,22 @@
   .hz-fila .mn-chk{white-space:nowrap; margin:0 !important;}
   .hz-fila input[type=time]{padding:7px 8px; border:1.5px solid var(--linea); border-radius:8px; font-size:15px; background:var(--crema-2); color:var(--espresso); font-family:'Inter',sans-serif; flex:1; min-width:0;}
   .hz-horas{display:flex; gap:8px; align-items:center; flex:1 1 100%; font-weight:600;}
+  .ped-pago{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 10px;}
+  .ped-pago .lbl{font-size:12px; font-weight:700; color:var(--tostado); margin-right:2px;}
+  .chip.pago{padding:7px 11px; font-size:12px;}
+  .chip.pago.active{background:var(--salvia); border-color:var(--salvia); color:#fff;}
+  .badge-origen{font-size:11px; font-weight:700; background:var(--crema-2); color:var(--tostado);
+    border:1px solid var(--linea); border-radius:999px; padding:2px 8px; white-space:nowrap;}
+  .tarjetas-resumen.pagos{grid-template-columns:repeat(3, 1fr); gap:10px; margin-top:-6px; margin-bottom:16px;}
+  .tarjetas-resumen.pagos .tarjeta-stat{padding:14px 8px;}
+  .tarjetas-resumen.pagos .stat-numero{font-size:15px !important; white-space:nowrap;}
+  .tarjetas-resumen.pagos .stat-label{font-size:10.5px; margin-top:4px;}
+  .ms-fila{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--linea);}
+  .ms-fila .nm{flex:1; min-width:0; font-weight:600; font-size:14px;}
+  .ms-cant{display:flex; align-items:center; gap:6px;}
+  .ms-cant button{width:32px; height:32px; border-radius:8px; border:1.5px solid var(--linea); background:var(--crema-2);
+    font-weight:800; cursor:pointer; font-family:'Inter',sans-serif; color:var(--espresso);}
+  .ms-cant span{min-width:18px; text-align:center; font-weight:800;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -293,6 +309,30 @@
     <div class="vista active" id="vista-pedidos">
       <div class="aviso-respaldo" id="aviso-respaldo"><span>💾 Hace tiempo que no haces un respaldo de tus datos.</span><span><button type="button" onclick="irARespaldo()" style="font-size:13px; text-decoration:underline">Hacerlo</button><button type="button" aria-label="Cerrar aviso" onclick="document.getElementById('aviso-respaldo').classList.remove('show')">×</button></span></div>
       <p class="panel-error hidden" id="error-pedidos"></p>
+      <button type="button" class="ped-btn" style="width:100%; margin-bottom:12px" onclick="toggleMostrador()">+ Pedido en barra</button>
+      <div id="form-mostrador" class="ped-card listo" style="display:none; opacity:1">
+        <b>Pedido presencial</b>
+        <p class="ped-det" style="margin:6px 0 10px">Para quien pide en el mostrador, sin usar la app. Entra al listado como cualquier pedido.</p>
+        <label class="fid-campo">Nombre del cliente
+          <input type="text" id="ms-nombre" class="clave-input texto" maxlength="40" placeholder="Mostrador"></label>
+        <label class="fid-campo">Notas (opcional)
+          <input type="text" id="ms-obs" class="clave-input texto" maxlength="200" placeholder="Sin azúcar, para llevar…"></label>
+        <div class="ped-pago" style="margin-bottom:12px">
+          <span class="lbl">Pagó con</span>
+          <button type="button" class="chip pago" id="ms-pago-efectivo" onclick="setPagoMostrador('efectivo')">Efectivo</button>
+          <button type="button" class="chip pago" id="ms-pago-transferencia" onclick="setPagoMostrador('transferencia')">Transferencia</button>
+          <button type="button" class="chip pago" id="ms-pago-pos" onclick="setPagoMostrador('pos')">POS</button>
+        </div>
+        <input type="search" id="ms-buscar" class="clave-input texto" placeholder="Buscar producto..." oninput="renderMostrador()" style="margin-bottom:8px">
+        <div class="chips" id="ms-chips"></div>
+        <div id="ms-lista"></div>
+        <div class="ped-total" id="ms-total" style="margin-top:10px">Total: L. 0.00</div>
+        <div class="ped-acciones">
+          <button type="button" class="ped-btn" onclick="enviarMostrador()">Registrar pedido</button>
+          <button type="button" class="ped-btn sec" onclick="toggleMostrador(false)">Cerrar</button>
+        </div>
+        <p id="ms-msg"></p>
+      </div>
       <div class="chips" id="chips-estado"></div>
       <p class="panel-estado"><span class="punto-vivo" id="ped-punto"></span><span id="ped-estado">Conectando...</span></p>
       <label class="mn-chk" style="margin:0 0 12px"><input type="checkbox" id="wake-chk" checked onchange="alternarPantalla(this.checked)"> Mantener la pantalla encendida</label>
@@ -359,8 +399,9 @@
           <input type="number" id="fid-sellos" min="2" max="50" step="1" class="clave-input texto"></label>
         <label class="fid-campo">Horas para reclamar el sello después de la entrega
           <input type="number" id="fid-horas" min="1" max="24" step="1" class="clave-input texto"></label>
-        <label class="fid-campo">Premio al completar
-          <input type="text" id="fid-premio" maxlength="60" class="clave-input texto"></label>
+        <label class="fid-campo">Premio al completar (elige un producto del menú)
+          <select id="fid-premio-id" class="clave-input texto" style="margin-top:6px"></select></label>
+        <p class="ped-det" id="fid-premio-vista" style="margin:-4px 0 12px"></p>
         <button type="button" class="ped-btn" onclick="guardarFidelidad()">Guardar cambios</button>
         <p id="fid-msg"></p>
       </div>
@@ -387,6 +428,8 @@
           <div class="stat-label">Total vendido</div>
         </div>
       </div>
+      <div class="chips" id="hoy-chips-pago"></div>
+      <div class="tarjetas-resumen pagos" id="hoy-por-pago"></div>
       <p class="panel-estado">
         <span class="punto-vivo" id="hoy-punto-vivo"></span>
         <span id="hoy-estado">Cargando...</span>
@@ -416,6 +459,8 @@
           <div class="stat-label">Total vendido</div>
         </div>
       </div>
+      <div class="chips" id="dia-chips-pago"></div>
+      <div class="tarjetas-resumen pagos" id="dia-por-pago"></div>
 
       <div class="seccion-titulo">Más vendidos ese día</div>
       <div class="ranking-lista" id="dia-ranking"></div>
@@ -438,6 +483,8 @@
           <div class="stat-label">Total del mes</div>
         </div>
       </div>
+      <div class="chips" id="mes-chips-pago"></div>
+      <div class="tarjetas-resumen pagos" id="mes-por-pago"></div>
 
       <div class="seccion-titulo">Más vendidos en el mes</div>
       <div class="ranking-lista" id="mes-ranking"></div>
@@ -457,11 +504,21 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth:
 
 let canalPedidos = null, timerRespaldo = null;
 let pedidosCache = [], filtroEstado = 'pendiente';
+let filtroPago = '';
 let audioCtx = null;
 let rolActual = 'cajero';
+const PAGOS = [
+  { id: 'efectivo', label: 'Efectivo' },
+  { id: 'transferencia', label: 'Transferencia' },
+  { id: 'pos', label: 'POS' }
+];
+const PAGO_TXT = { efectivo: 'Efectivo', transferencia: 'Transferencia', pos: 'POS', sin: 'Sin registrar' };
+const etiquetaCat = { postres: '🍰 Postres', calientes: '☕ Calientes', heladas: '🥤 Frías', todo: 'Todo' };
+const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const UMBRAL_ALERTA_MIN = 10;   // minutos: un pedido que lleva más que esto se marca en rojo
 let wakeLock = null;
 let clienteActual = null, timerClientes = null;
+let menuCache = [];
 
 function esc(t){
   return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -637,18 +694,38 @@ function renderPedidos(){
       ? `<div class="ped-det" style="margin-bottom:8px">👤 Cuenta: <b>${esc(p.cuenta_nombre)}</b> · ${esc(p.cuenta_email)}</div>`
       : (p.user_id ? '<div class="ped-det" style="margin-bottom:8px">👤 Con cuenta (registro incompleto)</div>'
                    : '<div class="ped-det" style="margin-bottom:8px">Sin cuenta (invitado)</div>');
+    const origen = p.origen === 'mostrador' ? ' <span class="badge-origen">Mostrador</span>' : '';
+    const pagoChips = PAGOS.map(g =>
+      `<button type="button" class="chip pago ${p.forma_pago === g.id ? 'active' : ''}" onclick="marcarPago(${p.id}, '${g.id}')">${g.label}</button>`
+    ).join('');
     return `<div class="ped-card ${p.estado}${atrasado && p.estado === 'pendiente' ? ' atrasado' : ''}">
-      <div class="ped-top"><span class="ped-num">#${esc(p.numero)}</span><span class="ped-nombre">${esc(p.cliente_nombre)}</span><span class="ped-hora">${hora}</span>${espera}</div>
+      <div class="ped-top"><span class="ped-num">#${esc(p.numero)}</span><span class="ped-nombre">${esc(p.cliente_nombre)}${origen}</span><span class="ped-hora">${hora}</span>${espera}</div>
       ${cuentaHtml}
       <ul class="ped-items">${items}</ul>
       ${p.observaciones ? `<div class="ped-obs">📝 ${esc(p.observaciones)}</div>` : ''}
       <div class="ped-total">Total: L. ${Number(p.total).toFixed(2)}</div>
+      <div class="ped-pago"><span class="lbl">Pagó con</span>${pagoChips}</div>
       <div class="ped-acciones">${acciones}</div>
     </div>`;
   }).join('');
 }
 
+async function marcarPago(id, pago){
+  const { error } = await sb.rpc('marcar_pago', { p_id: id, p_pago: pago });
+  if(error){ alert('No se pudo guardar el pago: ' + error.message); return; }
+  const p = pedidosCache.find(x => x.id === id);
+  if(p) p.forma_pago = pago;
+  renderPedidos();
+}
+
 async function cambiarEstado(id, estado){
+  if(estado === 'entregado'){
+    const p = pedidosCache.find(x => x.id === id);
+    if(p && !p.forma_pago){
+      alert('Selecciona cómo pagó (Efectivo, Transferencia o POS) antes de marcar entregado.');
+      return;
+    }
+  }
   const { error } = await sb.from('pedidos').update({ estado: estado }).eq('id', id);
   if(error){ alert('No se pudo actualizar: ' + error.message); }
   cargarPedidos();
@@ -656,6 +733,87 @@ async function cambiarEstado(id, estado){
 
 function cancelarPedido(id, numero){
   if(confirm('¿Cancelar el pedido #' + numero + '? No se contará en las ventas.')) cambiarEstado(id, 'cancelado');
+}
+
+// ===================== PEDIDO EN BARRA =====================
+let mostradorAbierto = false, mostradorMenu = [], mostradorCant = {}, mostradorPago = '', filtroMostrador = 'todo';
+
+function toggleMostrador(forzar){
+  mostradorAbierto = forzar === false ? false : (forzar === true ? true : !mostradorAbierto);
+  const box = document.getElementById('form-mostrador');
+  box.style.display = mostradorAbierto ? 'block' : 'none';
+  if(mostradorAbierto) cargarMenuMostrador();
+}
+
+function setPagoMostrador(pago){
+  mostradorPago = pago;
+  PAGOS.forEach(g => {
+    const el = document.getElementById('ms-pago-' + g.id);
+    if(el) el.classList.toggle('active', mostradorPago === g.id);
+  });
+}
+
+async function cargarMenuMostrador(){
+  if(!mostradorMenu.length){
+    const { data, error } = await sb.rpc('listar_menu');
+    if(error){ document.getElementById('ms-msg').className = 'msg-mal'; document.getElementById('ms-msg').innerText = error.message; return; }
+    mostradorMenu = data || [];
+  }
+  renderMostrador();
+}
+
+function setFiltroMostrador(f){ filtroMostrador = f; renderMostrador(); }
+
+function cantMostrador(id, delta){
+  const n = Math.max(0, Math.min(50, (mostradorCant[id] || 0) + delta));
+  if(n) mostradorCant[id] = n; else delete mostradorCant[id];
+  renderMostrador();
+}
+
+function renderMostrador(){
+  const q = norm(document.getElementById('ms-buscar').value);
+  const cuenta = c => mostradorMenu.filter(p => c === 'todo' || p.categoria === c).length;
+  document.getElementById('ms-chips').innerHTML = ['postres', 'calientes', 'heladas', 'todo'].map(c =>
+    `<button type="button" class="chip ${filtroMostrador === c ? 'active' : ''}" onclick="setFiltroMostrador('${c}')">${etiquetaCat[c]} (${cuenta(c)})</button>`).join('');
+  const lista = mostradorMenu.filter(p => (filtroMostrador === 'todo' || p.categoria === filtroMostrador) && (!q || norm(p.nombre).includes(q)));
+  document.getElementById('ms-lista').innerHTML = lista.map(p => {
+    const n = mostradorCant[p.id] || 0;
+    return `<div class="ms-fila">
+      <div class="nm">${esc(p.nombre)}${p.vol ? ` <span class="ped-det">${esc(p.vol)}</span>` : ''} <span class="ped-det">L. ${Number(p.precio).toFixed(0)}</span></div>
+      <div class="ms-cant">
+        <button type="button" onclick="cantMostrador('${esc(p.id)}', -1)">−</button>
+        <span>${n}</span>
+        <button type="button" onclick="cantMostrador('${esc(p.id)}', 1)">+</button>
+      </div>
+    </div>`;
+  }).join('') || '<div class="ranking-vacio">No hay productos que coincidan.</div>';
+  let total = 0;
+  Object.keys(mostradorCant).forEach(id => {
+    const p = mostradorMenu.find(x => x.id === id);
+    if(p) total += mostradorCant[id] * Number(p.precio);
+  });
+  document.getElementById('ms-total').innerText = 'Total: L. ' + total.toFixed(2);
+}
+
+async function enviarMostrador(){
+  const msg = document.getElementById('ms-msg');
+  const items = Object.keys(mostradorCant).map(id => ({ id, cant: mostradorCant[id] })).filter(i => i.cant > 0);
+  if(!items.length){ msg.className = 'msg-mal'; msg.innerText = 'Selecciona al menos un producto.'; return; }
+  if(!mostradorPago){ msg.className = 'msg-mal'; msg.innerText = 'Selecciona cómo pagó.'; return; }
+  const { data, error } = await sb.rpc('crear_pedido_mostrador', {
+    p_nombre: document.getElementById('ms-nombre').value,
+    p_items: items,
+    p_obs: document.getElementById('ms-obs').value,
+    p_pago: mostradorPago
+  });
+  if(error){ msg.className = 'msg-mal'; msg.innerText = error.message; return; }
+  mostradorCant = {};
+  document.getElementById('ms-nombre').value = '';
+  document.getElementById('ms-obs').value = '';
+  msg.className = 'msg-ok';
+  msg.innerText = 'Pedido #' + data + ' registrado ✔';
+  renderMostrador();
+  cargarPedidos();
 }
 
 function formatoFechaLocal(fecha){
@@ -674,6 +832,35 @@ function cambiarVista(nombre, boton){
   if(nombre === 'menu') cargarMenu();
   if(nombre === 'respaldo') pintarUltimoRespaldo();
   if(nombre === 'clientes' && !document.getElementById('lista-clientes').innerHTML && !document.getElementById('detalle-cliente').innerHTML) buscarClientes();
+}
+
+function renderChipsPago(contenedorId){
+  const ops = [['', 'Todos'], ['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['pos', 'POS'], ['sin', 'Sin registrar']];
+  document.getElementById(contenedorId).innerHTML = ops.map(([v, t]) =>
+    `<button type="button" class="chip ${filtroPago === v ? 'active' : ''}" onclick="setFiltroPago('${v}')">${t}</button>`
+  ).join('');
+}
+
+function renderPorPago(contenedorId, lista){
+  const cont = document.getElementById(contenedorId);
+  if(!lista){ cont.innerHTML = ''; return; }
+  const mapa = {};
+  lista.forEach(x => { mapa[x.pago] = x; });
+  cont.innerHTML = PAGOS.map(g => {
+    const x = mapa[g.id] || { pedidos: 0, total: 0 };
+    return `<div class="tarjeta-stat total">
+      <div class="stat-numero">L. ${Number(x.total).toFixed(0)}</div>
+      <div class="stat-label">${g.label} (${Number(x.pedidos) || 0})</div>
+    </div>`;
+  }).join('');
+}
+
+function setFiltroPago(v){
+  filtroPago = v;
+  const vista = document.querySelector('.vista.active').id;
+  if(vista === 'vista-hoy') cargarHoy();
+  else if(vista === 'vista-dia') cargarDiaEspecifico();
+  else if(vista === 'vista-mes') cargarMes();
 }
 
 function renderRanking(contenedorId, ranking){
@@ -710,6 +897,8 @@ async function cargarHoy(){
 
     document.getElementById('hoy-pedidos').innerText = datos.pedidos;
     document.getElementById('hoy-total').innerText = 'L. ' + Number(datos.total).toFixed(2);
+    renderChipsPago('hoy-chips-pago');
+    renderPorPago('hoy-por-pago', datos.por_pago);
     renderRanking('hoy-ranking', datos.ranking);
 
     const ahora = new Date();
@@ -748,6 +937,8 @@ async function cargarDiaEspecifico(){
     const datos = await pedirResumen({ accion: 'resumen', fecha: fecha });
     document.getElementById('dia-pedidos').innerText = datos.pedidos;
     document.getElementById('dia-total').innerText = 'L. ' + Number(datos.total).toFixed(2);
+    renderChipsPago('dia-chips-pago');
+    renderPorPago('dia-por-pago', datos.por_pago);
     renderRanking('dia-ranking', datos.ranking);
   }catch(e){
     errorBox.innerText = 'No se pudo cargar: ' + e.message;
@@ -776,6 +967,8 @@ async function cargarMes(){
     const datos = await pedirResumen({ accion: 'reporte_mes', mes: mes });
     document.getElementById('mes-pedidos').innerText = datos.pedidos;
     document.getElementById('mes-total').innerText = 'L. ' + Number(datos.total).toFixed(2);
+    renderChipsPago('mes-chips-pago');
+    renderPorPago('mes-por-pago', datos.por_pago);
     renderRanking('mes-ranking', datos.ranking);
     renderDiasDelMes(datos.por_dia);
   }catch(e){
@@ -926,21 +1119,57 @@ async function cargarFidelidad(){
   document.getElementById('fid-activo').checked = data.activo;
   document.getElementById('fid-monto').value = data.monto_minimo;
   document.getElementById('fid-sellos').value = data.sellos_requeridos;
-  document.getElementById('fid-premio').value = data.premio;
   document.getElementById('fid-horas').value = data.horas_para_sellar;
   document.getElementById('fid-url').value = urlNfc(data.codigo_nfc);
+  await llenarSelectPremio(data);
+}
+
+async function llenarSelectPremio(cfg){
+  const sel = document.getElementById('fid-premio-id');
+  const vista = document.getElementById('fid-premio-vista');
+  if(!menuCache.length){
+    const { data } = await sb.rpc('listar_menu');
+    if(data) menuCache = data;
+  }
+  const grupos = { postres: [], calientes: [], heladas: [] };
+  menuCache.forEach(p => { if(grupos[p.categoria]) grupos[p.categoria].push(p); else (grupos.heladas || (grupos.heladas = [])).push(p); });
+  let html = '<option value="">— Elige el producto del premio —</option>';
+  [['postres','Postres'],['calientes','Calientes'],['heladas','Frías']].forEach(([cat, tit]) => {
+    const arr = (grupos[cat] || []).slice().sort((a,b) => a.nombre.localeCompare(b.nombre, 'es'));
+    if(!arr.length) return;
+    html += `<optgroup label="${tit}">` + arr.map(p =>
+      `<option value="${esc(p.id)}">${esc(p.nombre)}${p.vol ? ' · ' + esc(p.vol) : ''} — L. ${Number(p.precio).toFixed(0)}</option>`
+    ).join('') + '</optgroup>';
+  });
+  sel.innerHTML = html;
+  let elegido = cfg.premio_producto_id || '';
+  if(!elegido && cfg.premio){
+    const hit = menuCache.find(p => p.nombre === cfg.premio);
+    if(hit) elegido = hit.id;
+  }
+  sel.value = elegido;
+  vista.innerText = cfg.premio ? ('Premio actual: ' + cfg.premio) : '';
+  sel.onchange = () => {
+    const p = menuCache.find(x => x.id === sel.value);
+    vista.innerText = p ? ('Se ganarán: ' + p.nombre) : '';
+  };
 }
 
 async function guardarFidelidad(){
   const msg = document.getElementById('fid-msg');
+  const pid = document.getElementById('fid-premio-id').value;
+  if(!pid){ msg.className = 'msg-mal'; msg.innerText = 'Elige el producto que se gana al llenar la tarjeta.'; return; }
+  const prod = menuCache.find(x => x.id === pid);
   const { error } = await sb.rpc('guardar_config', {
     p_activo: document.getElementById('fid-activo').checked,
     p_monto: Number(document.getElementById('fid-monto').value),
     p_sellos: parseInt(document.getElementById('fid-sellos').value, 10),
-    p_premio: document.getElementById('fid-premio').value,
-    p_horas: parseInt(document.getElementById('fid-horas').value, 10) });
+    p_premio: prod ? prod.nombre : '',
+    p_horas: parseInt(document.getElementById('fid-horas').value, 10),
+    p_producto_id: pid });
   msg.className = error ? 'msg-mal' : 'msg-ok';
   msg.innerText = error ? error.message : 'Cambios guardados ✔';
+  if(!error) document.getElementById('fid-premio-vista').innerText = prod ? ('Premio actual: ' + prod.nombre) : '';
 }
 
 function copiarUrlNfc(){
@@ -958,7 +1187,6 @@ async function rotarCodigo(){
 
 
 // ===================== VISTA: MENÚ =====================
-let menuCache = [];
 
 function avisoMenu(texto, malo){
   const m = document.getElementById('mn-msg');
@@ -1031,8 +1259,6 @@ async function setTienda(abierto){
 }
 
 let filtroMenu = 'postres';
-const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const etiquetaCat = { postres: '🍰 Postres', calientes: '☕ Calientes', heladas: '🥤 Frías', todo: 'Todo' };
 
 function setFiltroMenu(f){ filtroMenu = f; renderMenu(); }
 
@@ -1288,7 +1514,9 @@ async function pedirResumen(parametros){
   } else {
     desde = hasta = parametros.fecha || formatoFechaLocal(new Date());
   }
-  const { data, error } = await sb.rpc('resumen_periodo', { desde: desde, hasta: hasta });
+  const args = { desde: desde, hasta: hasta };
+  if(filtroPago) args.p_pago = filtroPago;
+  const { data, error } = await sb.rpc('resumen_periodo', args);
   if(error) throw new Error(error.message);
   return data;
 }
