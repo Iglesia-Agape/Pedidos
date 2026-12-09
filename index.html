@@ -179,7 +179,7 @@
   .size-btn.selected{background:var(--espresso); color:var(--crema); border-color:var(--espresso);}
 
   .price-tag{
-    margin:6px 0 10px; font-weight:800; color:var(--rojo); font-size:17px;
+    margin:6px 0 10px; font-weight:800; color:var(--espresso); font-size:17px;
     font-family:'Inter',sans-serif;
   }
 
@@ -187,7 +187,7 @@
     display:flex; justify-content:space-between; align-items:center; gap:8px;
     margin-top:auto;
   }
-  .controls.with-sizes{font-size:13px;}
+  .controls.with-sizes{font-size:13px; flex-wrap:wrap; justify-content:center; gap:8px;}
   .btn-qty{
     border:none; background:var(--espresso); color:var(--crema);
     width:38px; height:38px; border-radius:50%; cursor:pointer;
@@ -199,12 +199,19 @@
   .btn-qty.minus{background:var(--crema-2); color:var(--espresso); border:1.5px solid var(--linea);}
   .btn-qty.minus:active{background:var(--linea);}
 
+  /* Tarjetas limpias: solo se muestra "+" hasta que el producto tiene cantidad.
+     Después aparecen "−", la cantidad y el desglose por tamaño. */
+  .product-card:not(.has-qty) .btn-qty.minus,
+  .product-card:not(.has-qty) .qty-display,
+  .product-card:not(.has-qty) .size-breakdown{display:none;}
+  .product-card:not(.has-qty) .controls{justify-content:flex-end;}
+
   .qty-display{
     font-size:21px; font-weight:800; color:var(--espresso); min-width:28px;
     text-align:center; font-family:'Inter',sans-serif;
   }
   .size-breakdown{
-    flex:1; text-align:center; color:var(--tostado); font-weight:600;
+    order:3; flex:1 0 100%; text-align:center; color:var(--tostado); font-weight:600;
     line-height:1.3;
   }
   .size-breakdown b{color:var(--espresso); font-size:15px;}
@@ -420,12 +427,7 @@
   @media (min-width: 1280px){
     .menu-container{grid-template-columns:repeat(auto-fill, minmax(195px, 220px)); gap:20px;}
   }
-  @media (max-width: 380px){
-    .menu-container{grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; padding:16px 12px 10px;}
-    .product-card{padding:11px 10px 13px;}
-  }
-
-  @media (prefers-reduced-motion: reduce){
+    @media (prefers-reduced-motion: reduce){
     *{transition-duration:0.01ms !important; animation-duration:0.01ms !important;}
   }
   /* ===== CUENTA DEL CLIENTE ===== */
@@ -512,31 +514,30 @@
   body.buscando .section-intro, body.buscando .row-titulo{display:none;}
   .sin-resultados{display:none; text-align:center; color:var(--tostado); font-family:'Inter',sans-serif; font-weight:600; padding:24px 16px;}
 
-  /* ===== CELULAR: MENÚ EN LISTA COMPACTA (miniatura + datos + botones) ===== */
+  /* ===== CELULAR: DOS PRODUCTOS POR FILA ===== */
   @media (max-width:639px){
-    .menu-container{grid-template-columns:minmax(0,1fr); gap:10px; padding:14px 12px 10px;}
-    .product-card{min-width:0;}
-    .product-card{display:grid; grid-template-columns:68px 1fr auto;
-      grid-template-areas:"img name name" "img sel sel" "img price ctrl";
-      column-gap:10px; row-gap:3px; align-items:center; text-align:left; padding:10px 12px;}
-    .product-img-wrap{grid-area:img; width:68px; aspect-ratio:1; margin:0; border-radius:12px; align-self:start;}
-    .product-img{padding:0;}
-    .product-card h3.pname{grid-area:name; min-height:0; align-items:flex-start; text-align:left; font-size:15px; padding-right:24px; margin:0;}
-    .size-selector{grid-area:sel; justify-content:flex-start; margin:2px 0;}
-    .size-btn{padding:5px 12px;}
-    .price-tag{grid-area:price; margin:0; font-size:16px; white-space:nowrap;}
-    .btn-qty{width:36px; height:36px;}
-    .controls.with-sizes{font-size:11.5px; white-space:nowrap;}
-    .agotado-tag{grid-area:sel; justify-self:start; margin:0;}
-    .controls{grid-area:ctrl; justify-self:end; margin:0; gap:6px;}
-    .qty-display{font-size:19px; min-width:24px;}
-    .qty-flag{top:8px; right:8px;}
+    .menu-container{grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; padding:14px 12px 10px;}
+    .product-card{min-width:0; padding:11px 10px 13px;}
+    .product-img-wrap{margin-bottom:8px; border-radius:12px;}
+    .product-card h3.pname{font-size:13.5px; line-height:1.25; min-height:2.6em; padding:0;}
+    .pname .vol-tag{font-size:10.5px;}
+    .size-selector{gap:5px; margin:6px 0 0; flex-wrap:wrap;}
+    .size-btn{padding:5px 10px; font-size:11.5px;}
+    .price-tag{font-size:15px; margin:5px 0 8px;}
+    .controls{gap:6px;}
+    .controls.with-sizes{gap:6px;}
+    .controls.with-sizes .size-breakdown{font-size:11px;}
+    .btn-qty{width:33px; height:33px; font-size:17px;}
+    .qty-display{font-size:18px; min-width:18px;}
+    .size-breakdown b{font-size:13px;}
+    .qty-flag{top:8px; right:8px; font-size:11px; min-width:21px; height:21px;}
+    .agotado-tag{margin-top:6px;}
   }
   @media (max-width:380px){
-    .btn-qty{width:32px; height:32px;}
+    .product-card h3.pname{font-size:12.5px;}
+    .btn-qty{width:31px; height:31px;}
     .controls{gap:4px;}
-    .controls.with-sizes{white-space:normal; font-size:11px;}
-    .size-btn{padding:5px 10px;}
+    .size-btn{padding:5px 8px; font-size:11px;}
   }
   .enlace-peligro{display:block; width:100%; margin-top:14px; background:none; border:none; color:var(--rojo); font-size:12.5px;
     font-weight:600; text-decoration:underline; cursor:pointer; font-family:'Inter',sans-serif;}
@@ -740,8 +741,9 @@ function renderSizeCard(sizeGroup, baseId){
       <div class="price-tag">L. <span class="precio-dinamico">${sizeEntries[0][1].toFixed(2)}</span></div>
       <div class="controls with-sizes">
         <button type="button" class="btn-qty minus" onclick="cambiarConTamano('${sizeGroup}', -1)">−</button>
-        <div class="size-breakdown" id="breakdown_${sizeGroup}">${breakdown}</div>
+        <span class="qty-display" id="qty_${sizeGroup}">0</span>
         <button type="button" class="btn-qty" onclick="cambiarConTamano('${sizeGroup}', 1)">+</button>
+        <div class="size-breakdown" id="breakdown_${sizeGroup}">${breakdown}</div>
       </div>
     </div>`;
 }
@@ -951,10 +953,12 @@ function actualizarFlagGrupo(sizeGroup){
   const total = ids.reduce((sum, id) => sum + (cantidades[id]||0), 0);
   const flag = document.getElementById('flag_' + sizeGroup);
   const card = document.getElementById(sizeGroup);
+  const qty = document.getElementById('qty_' + sizeGroup);
   if(flag){
     flag.innerText = total;
     flag.classList.toggle('show', total > 0);
   }
+  if(qty) qty.innerText = total;
   if(card) card.classList.toggle('has-qty', total > 0);
 }
 
