@@ -538,6 +538,8 @@
     .controls.with-sizes{white-space:normal; font-size:11px;}
     .size-btn{padding:5px 10px;}
   }
+  .enlace-peligro{display:block; width:100%; margin-top:14px; background:none; border:none; color:var(--rojo); font-size:12.5px;
+    font-weight:600; text-decoration:underline; cursor:pointer; font-family:'Inter',sans-serif;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/tarjeta-sellos.js"></script>
@@ -1276,7 +1278,7 @@ async function intentarEnviarPedido(detalle, acumulado){
 
   // El cliente ahora tiene un botón para continuar cuando quiera; este
   // timeout es solo un respaldo por si simplemente se aleja sin tocar nada.
-  setTimeout(() => { location.reload(); }, 25000);
+  setTimeout(async () => { if(typeof KIOSCO !== 'undefined' && KIOSCO) await limpiarSesionKiosco(); location.reload(); }, 25000);
 }
 
 
@@ -1410,11 +1412,13 @@ async function abrirCuenta(){
       cuerpo = '<p>El programa de sellos está pausado por ahora.</p>';
     }
     panel.innerHTML = `<h2>Hola, ${escC(cuentaPerfil.nombre)}</h2><p style="margin:0 0 4px; font-size:12.5px">Entraste con: <b>${escC(session.user.email)}</b></p>${cuerpo}
-      <button type="button" class="cuenta-btn sec" style="width:100%; margin-top:10px" onclick="abrirMisPedidos()">🧾 Mis pedidos</button>
+      <label class="cuenta-check"><input type="checkbox" id="chk-promos" ${cuentaPerfil.acepta_promos ? 'checked' : ''} onchange="cambiarPromos(this.checked)"> <span>Recibir promociones y novedades por correo</span></label>
+      <button type="button" class="cuenta-btn sec" style="width:100%" onclick="abrirMisPedidos()">🧾 Mis pedidos</button>
       <div class="cuenta-acciones">
         <button type="button" class="cuenta-btn sec" onclick="cerrarSesionCliente()">Cerrar sesión</button>
         <button type="button" class="cuenta-btn" onclick="cerrarCuenta()">Listo</button>
-      </div>`;
+      </div>
+      <button type="button" class="enlace-peligro" onclick="eliminarMiCuenta()">Eliminar mi cuenta y mis datos</button>`;
   }
   document.getElementById('cuenta-overlay').classList.add('open');
 }
@@ -1573,6 +1577,58 @@ function repetirPedido(i){
     ? 'Agregamos ' + agregados + (agregados === 1 ? ' producto' : ' productos') + ' a tu pedido. Revísalo y confirma.' + (omitidos.length ? ' No disponibles: ' + omitidos.join(', ') + '.' : '')
     : 'Esos productos no están disponibles ahora.');
   if(agregados) setTimeout(abrirResumenPedido, 250);
+}
+
+async function cambiarPromos(valor){
+  const { data, error } = await sb.rpc('cambiar_promos', { p_acepta: valor });
+  if(error){
+    const c = document.getElementById('chk-promos'); if(c) c.checked = !valor;
+    mostrarToast('No se pudo guardar tu preferencia.');
+    return;
+  }
+  if(data) cuentaPerfil = data;
+  mostrarToast(valor ? 'Listo: te avisaremos de promociones ☕' : 'Listo: ya no recibirás promociones.');
+}
+
+async function eliminarMiCuenta(){
+  if(!confirm('¿Eliminar tu cuenta? Se borrarán tu tarjeta de sellos y tus datos. Esto no se puede deshacer.')) return;
+  if(!confirm('Última confirmación: ¿seguro que quieres eliminar todo?')) return;
+  const { error } = await sb.rpc('eliminar_mi_cuenta');
+  if(error){ mostrarToast('No se pudo eliminar la cuenta. Intenta de nuevo.'); return; }
+  try{ await sb.auth.signOut({ scope: 'local' }); }catch(e){}
+  cuentaPerfil = null; cuentaTarjeta = null;
+  cerrarCuenta();
+  renderBarraCuenta(null);
+  mostrarToast('Tu cuenta fue eliminada. ¡Gracias por haber estado con nosotros!');
+}
+
+// ===================== MODO QUIOSCO (tablet compartida) =====================
+// Se activa abriendo la app con  ?kiosco  (o ?kiosco=90 para 90 segundos de inactividad).
+// Si nadie toca la pantalla, se borra el pedido a medias y se CIERRA la sesión del cliente anterior.
+const PARAMS_URL = new URLSearchParams(location.search);
+const KIOSCO = PARAMS_URL.has('kiosco');
+const KIOSCO_SEGUNDOS = parseInt(PARAMS_URL.get('kiosco'), 10) || 120;
+
+async function limpiarSesionKiosco(){
+  try{ await sb.auth.signOut({ scope: 'local' }); }catch(e){}
+  try{ localStorage.removeItem('agape_pedidos_activos'); sessionStorage.removeItem('agape_carrito'); sessionStorage.removeItem('agape_omitir_perfil'); }catch(e){}
+}
+
+if(KIOSCO){
+  let temporizadorInactividad = null;
+  const hayAlgoQueLimpiar = () =>
+    Object.values(cantidades).some(n => n > 0) || !!cuentaPerfil || !!document.getElementById('nombre-cliente').value ||
+    !!document.getElementById('buscar-menu').value || document.getElementById('resumen-overlay').classList.contains('open') ||
+    document.getElementById('cuenta-overlay').classList.contains('open');
+  const reiniciarInactividad = () => {
+    clearTimeout(temporizadorInactividad);
+    temporizadorInactividad = setTimeout(async () => {
+      if(hayAlgoQueLimpiar()){ await limpiarSesionKiosco(); location.reload(); }
+      else reiniciarInactividad();
+    }, KIOSCO_SEGUNDOS * 1000);
+  };
+  ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(ev => document.addEventListener(ev, reiniciarInactividad, { passive: true }));
+  reiniciarInactividad();
 }
 
 // No usar await de Supabase dentro del callback de auth (puede bloquearse): se difiere.

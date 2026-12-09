@@ -240,6 +240,15 @@
     color:#6b5400; border-radius:12px; padding:10px 12px; margin-bottom:14px; font-size:13.5px; font-weight:600;}
   .aviso-respaldo.show{display:flex;}
   .aviso-respaldo button{border:none; background:transparent; font-size:20px; cursor:pointer; color:inherit;}
+  .ped-espera{font-size:12px; font-weight:700; color:var(--tostado); background:var(--crema-2); border-radius:999px; padding:3px 9px; white-space:nowrap;}
+  .ped-espera.alerta{background:var(--rojo); color:#fff;}
+  .ped-card.atrasado{animation:atrasoPulso 1.8s ease-in-out infinite;}
+  @keyframes atrasoPulso{0%,100%{box-shadow:0 0 0 0 rgba(163,67,47,.35)} 50%{box-shadow:0 0 0 6px rgba(163,67,47,0)}}
+  .hz-fila{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:8px 0; border-bottom:1px solid var(--linea); font-size:14px; font-weight:700;}
+  .hz-fila > span:first-child{flex:1 1 90px;}
+  .hz-fila .mn-chk{white-space:nowrap; margin:0 !important;}
+  .hz-fila input[type=time]{padding:7px 8px; border:1.5px solid var(--linea); border-radius:8px; font-size:15px; background:var(--crema-2); color:var(--espresso); font-family:'Inter',sans-serif; flex:1; min-width:0;}
+  .hz-horas{display:flex; gap:8px; align-items:center; flex:1 1 100%; font-weight:600;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -286,6 +295,7 @@
       <p class="panel-error hidden" id="error-pedidos"></p>
       <div class="chips" id="chips-estado"></div>
       <p class="panel-estado"><span class="punto-vivo" id="ped-punto"></span><span id="ped-estado">Conectando...</span></p>
+      <label class="mn-chk" style="margin:0 0 12px"><input type="checkbox" id="wake-chk" checked onchange="alternarPantalla(this.checked)"> Mantener la pantalla encendida</label>
       <div id="lista-pedidos"></div>
     </div>
 
@@ -305,6 +315,7 @@
     <div class="vista" id="vista-menu">
       <p class="panel-error hidden" id="error-menu"></p>
       <div id="menu-tienda"></div>
+      <div id="menu-horario"></div>
       <p id="mn-msg"></p>
       <div class="chips" id="mn-chips"></div>
       <input type="search" id="mn-buscar" class="clave-input texto" placeholder="Buscar producto..." oninput="renderMenu()" style="margin-bottom:12px">
@@ -448,6 +459,8 @@ let canalPedidos = null, timerRespaldo = null;
 let pedidosCache = [], filtroEstado = 'pendiente';
 let audioCtx = null;
 let rolActual = 'cajero';
+const UMBRAL_ALERTA_MIN = 10;   // minutos: un pedido que lleva más que esto se marca en rojo
+let wakeLock = null;
 let clienteActual = null, timerClientes = null;
 
 function esc(t){
@@ -513,7 +526,25 @@ async function salirDelPanel(){
   document.getElementById('input-email').focus();
 }
 
+// Mantiene la pantalla encendida (útil en la tablet de barra). Se vuelve a pedir si cambias de pestaña y regresas.
+async function pedirPantalla(){
+  try{
+    if(!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    if(localStorage.getItem('agape_pantalla') === '0') return;
+    wakeLock = await navigator.wakeLock.request('screen');
+  }catch(e){}
+}
+function alternarPantalla(on){
+  try{ localStorage.setItem('agape_pantalla', on ? '1' : '0'); }catch(e){}
+  if(on) pedirPantalla(); else if(wakeLock){ wakeLock.release().catch(() => {}); wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible' && document.getElementById('pantalla-panel').style.display === 'flex') pedirPantalla();
+});
+
 function mostrarPanel(){
+  try{ document.getElementById('wake-chk').checked = localStorage.getItem('agape_pantalla') !== '0'; }catch(e){}
+  pedirPantalla();
   document.getElementById('tab-fidelidad').style.display = rolActual === 'admin' ? '' : 'none';
   document.getElementById('tab-respaldo').style.display = rolActual === 'admin' ? '' : 'none';
   avisoRespaldo();
@@ -581,6 +612,14 @@ function renderPedidos(){
   }
   cont.innerHTML = lista.map(p => {
     const hora = new Date(p.creado_en).toLocaleTimeString('es-HN', { hour: '2-digit', minute: '2-digit' });
+    // Tiempo de espera: pendiente desde que se pidió; listo desde que quedó listo (esperando que lo recojan).
+    let espera = '', atrasado = false;
+    if(p.estado === 'pendiente' || p.estado === 'listo'){
+      const desde = (p.estado === 'listo' && p.listo_en) ? p.listo_en : p.creado_en;
+      const min = Math.max(0, Math.floor((Date.now() - new Date(desde).getTime()) / 60000));
+      atrasado = min >= UMBRAL_ALERTA_MIN;
+      espera = `<span class="ped-espera ${atrasado ? 'alerta' : ''}">${p.estado === 'listo' ? 'Listo hace' : '⏱'} ${min} min</span>`;
+    }
     const items = p.items.map(i =>
       `<li><b>${esc(i.cant)}×</b> ${esc(i.nombre)}${i.detalle ? ` <span class="ped-det">${esc(i.detalle)}</span>` : ''}</li>`).join('');
     let acciones = '';
@@ -598,8 +637,8 @@ function renderPedidos(){
       ? `<div class="ped-det" style="margin-bottom:8px">👤 Cuenta: <b>${esc(p.cuenta_nombre)}</b> · ${esc(p.cuenta_email)}</div>`
       : (p.user_id ? '<div class="ped-det" style="margin-bottom:8px">👤 Con cuenta (registro incompleto)</div>'
                    : '<div class="ped-det" style="margin-bottom:8px">Sin cuenta (invitado)</div>');
-    return `<div class="ped-card ${p.estado}">
-      <div class="ped-top"><span class="ped-num">#${esc(p.numero)}</span><span class="ped-nombre">${esc(p.cliente_nombre)}</span><span class="ped-hora">${hora}</span></div>
+    return `<div class="ped-card ${p.estado}${atrasado && p.estado === 'pendiente' ? ' atrasado' : ''}">
+      <div class="ped-top"><span class="ped-num">#${esc(p.numero)}</span><span class="ped-nombre">${esc(p.cliente_nombre)}</span><span class="ped-hora">${hora}</span>${espera}</div>
       ${cuentaHtml}
       <ul class="ped-items">${items}</ul>
       ${p.observaciones ? `<div class="ped-obs">📝 ${esc(p.observaciones)}</div>` : ''}
@@ -931,23 +970,58 @@ function avisoMenu(texto, malo){
 async function cargarMenu(){
   const errBox = document.getElementById('error-menu');
   errBox.classList.add('hidden');
-  const [m, t] = await Promise.all([sb.rpc('listar_menu'), sb.rpc('menu_publico')]);
+  const [m, t] = await Promise.all([sb.rpc('listar_menu'), sb.rpc('obtener_tienda')]);
   if(m.error){ errBox.innerText = m.error.message; errBox.classList.remove('hidden'); return; }
   menuCache = m.data;
-  renderTienda((t.data && t.data.tienda) || { abierto: true, mensaje: '' });
+  renderTienda(t.data || { abierto: true, mensaje: '', estado: { abierto: true }, horario_activo: false });
+  renderHorario(t.data);
   renderMenu();
 }
 
 function renderTienda(t){
+  const est = t.estado || { abierto: t.abierto };
+  const motivo = est.abierto ? 'Los clientes pueden hacer pedidos.'
+    : (est.motivo === 'horario' ? 'Cerrada por horario: ' + esc(est.mensaje || '') : 'Cerrada manualmente: los clientes ven un aviso y no pueden pedir.');
   document.getElementById('menu-tienda').innerHTML = `
-    <div class="ped-card ${t.abierto ? 'entregado' : 'pendiente'}" style="opacity:1">
-      <b>${t.abierto ? '🟢 Tienda abierta' : '🔴 Tienda cerrada'}</b>
-      <p class="ped-det" style="margin:6px 0 10px">${t.abierto ? 'Los clientes pueden hacer pedidos.' : 'Los clientes ven un aviso y no pueden pedir.'}</p>
+    <div class="ped-card ${est.abierto ? 'entregado' : 'pendiente'}" style="opacity:1">
+      <b>${est.abierto ? '🟢 Tienda abierta' : '🔴 Tienda cerrada'}</b>
+      <p class="ped-det" style="margin:6px 0 10px">${motivo}</p>
       <input type="text" id="tienda-msg" class="clave-input texto" maxlength="120" placeholder="Mensaje para los clientes (opcional)" value="${esc(t.mensaje)}">
       <div class="ped-acciones" style="margin-top:10px">
-        <button type="button" class="ped-btn ${t.abierto ? 'peligro' : ''}" onclick="setTienda(${!t.abierto})">${t.abierto ? 'Cerrar tienda' : 'Abrir tienda'}</button>
+        <button type="button" class="ped-btn ${t.abierto ? 'peligro' : ''}" onclick="setTienda(${!t.abierto})">${t.abierto ? 'Cerrar tienda (interruptor manual)' : 'Abrir tienda (interruptor manual)'}</button>
       </div>
     </div>`;
+}
+
+const DIAS_HORARIO = [['1', 'Lunes'], ['2', 'Martes'], ['3', 'Miércoles'], ['4', 'Jueves'], ['5', 'Viernes'], ['6', 'Sábado'], ['0', 'Domingo']];
+
+function renderHorario(t){
+  const cont = document.getElementById('menu-horario');
+  if(rolActual !== 'admin' || !t || !t.horario){ cont.innerHTML = ''; return; }
+  const filas = DIAS_HORARIO.map(([k, nombre]) => {
+    const v = t.horario[k], abierto = Array.isArray(v);
+    return `<div class="hz-fila"><span>${nombre}</span>
+      <label class="mn-chk" style="margin:0"><input type="checkbox" id="hz-on-${k}" ${abierto ? 'checked' : ''}> Abre</label>
+      <span class="hz-horas"><input type="time" id="hz-ab-${k}" value="${abierto ? esc(v[0]) : '07:00'}"> a <input type="time" id="hz-ce-${k}" value="${abierto ? esc(v[1]) : '18:00'}"></span></div>`;
+  }).join('');
+  cont.innerHTML = `<div class="ped-card" style="opacity:1">
+      <b>🕒 Horario automático</b>
+      <p class="ped-det" style="margin:6px 0 10px">Cuando está activado, la tienda se cierra sola fuera de estos horarios (hora de Honduras). El interruptor manual de arriba sigue funcionando.</p>
+      <label class="fid-campo"><input type="checkbox" id="hz-activo" ${t.horario_activo ? 'checked' : ''}> Usar horario automático</label>
+      ${filas}
+      <button type="button" class="ped-btn" onclick="guardarHorario()">Guardar horario</button>
+    </div>`;
+}
+
+async function guardarHorario(){
+  const h = {};
+  DIAS_HORARIO.forEach(([k]) => {
+    h[k] = document.getElementById('hz-on-' + k).checked ? [document.getElementById('hz-ab-' + k).value, document.getElementById('hz-ce-' + k).value] : null;
+  });
+  const { error } = await sb.rpc('guardar_horario', { p_activo: document.getElementById('hz-activo').checked, p_horario: h });
+  if(error){ avisoMenu(error.message, true); return; }
+  avisoMenu('Horario guardado ✔');
+  cargarMenu();
 }
 
 async function setTienda(abierto){
