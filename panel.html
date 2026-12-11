@@ -342,6 +342,16 @@
     <!-- VISTA: HOY -->
     <!-- VISTA: CLIENTES -->
     <div class="vista" id="vista-clientes">
+      <div class="ped-card" id="card-avisos" style="display:none">
+        <b>Enviar aviso al celular de los clientes</b>
+        <p class="ped-det" style="margin:6px 0 10px">Llega como notificación a quien activó los avisos en su cuenta. Mándalos de vez en cuando: muchos avisos hacen que la gente los bloquee.</p>
+        <label class="fid-campo">Título (opcional)
+          <input type="text" id="aviso-titulo" class="clave-input texto" maxlength="60" placeholder="Ej. 2x1 hoy de 3 a 5"></label>
+        <label class="fid-campo">Mensaje
+          <textarea id="aviso-texto" class="clave-input texto" maxlength="200" rows="3" placeholder="Ej. Compra un café y el segundo va de regalo. Solo hoy."></textarea></label>
+        <div class="ped-acciones"><button type="button" class="ped-btn" id="aviso-btn" onclick="enviarAvisoPush()">Enviar aviso</button></div>
+        <p id="aviso-msg"></p>
+      </div>
       <div class="selector-fecha">
         <input type="search" id="buscar-cliente" placeholder="Nombre o correo del cliente" maxlength="60">
         <button type="button" class="btn-ver" onclick="buscarClientes()">Buscar</button>
@@ -542,6 +552,47 @@ function sonarAviso(){
   }catch(e){}
 }
 
+async function enviarAvisoPush(){
+  const msg = document.getElementById('aviso-msg');
+  const boton = document.getElementById('aviso-btn');
+  const titulo = document.getElementById('aviso-titulo').value.trim();
+  const texto = document.getElementById('aviso-texto').value.trim();
+  msg.className = '';
+  msg.innerText = '';
+  if(!texto){ msg.className = 'msg-mal'; msg.innerText = 'Escribe el mensaje del aviso.'; return; }
+  const { data: { session } } = await sb.auth.getSession();
+  if(!session){ msg.className = 'msg-mal'; msg.innerText = 'Vuelve a entrar al panel.'; return; }
+  boton.disabled = true;
+  msg.innerText = 'Enviando...';
+  try{
+    const res = await fetch(SUPABASE_URL + '/functions/v1/enviar-aviso', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + session.access_token,
+        'apikey': SUPABASE_ANON_KEY
+      },
+      body: JSON.stringify({ titulo: titulo, texto: texto })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){
+      msg.className = 'msg-mal';
+      msg.innerText = data.error || 'No se pudo enviar el aviso.';
+      return;
+    }
+    msg.className = 'msg-ok';
+    msg.innerText = 'Aviso enviado a ' + (data.enviados || 0) + ' cliente(s).'
+      + (data.borrados ? ' Se quitaron ' + data.borrados + ' avisos viejos.' : '');
+    document.getElementById('aviso-titulo').value = '';
+    document.getElementById('aviso-texto').value = '';
+  }catch(e){
+    msg.className = 'msg-mal';
+    msg.innerText = 'No se pudo enviar: ' + (e && e.message ? e.message : e);
+  }finally{
+    boton.disabled = false;
+  }
+}
+
 async function intentarEntrar(){
   const email = document.getElementById('input-email').value.trim();
   const clave = document.getElementById('input-clave').value;
@@ -604,6 +655,8 @@ function mostrarPanel(){
   pedirPantalla();
   document.getElementById('tab-fidelidad').style.display = rolActual === 'admin' ? '' : 'none';
   document.getElementById('tab-respaldo').style.display = rolActual === 'admin' ? '' : 'none';
+  const cardAvisos = document.getElementById('card-avisos');
+  if(cardAvisos) cardAvisos.style.display = rolActual === 'admin' ? '' : 'none';
   avisoRespaldo();
   document.getElementById('pantalla-clave').style.display = 'none';
   document.getElementById('pantalla-panel').style.display = 'flex';
