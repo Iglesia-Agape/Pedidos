@@ -253,6 +253,8 @@
   .ped-pago .lbl{font-size:12px; font-weight:700; color:var(--tostado); margin-right:2px;}
   .chip.pago{padding:7px 11px; font-size:12px;}
   .chip.pago.active{background:var(--salvia); border-color:var(--salvia); color:#fff;}
+  .pago-falta{font-size:11.5px; font-weight:700; color:var(--rojo); background:#fdf0ec;
+    border:1px solid #e8c4b5; border-radius:999px; padding:3px 9px; white-space:nowrap;}
   .badge-origen{font-size:11px; font-weight:700; background:var(--crema-2); color:var(--tostado);
     border:1px solid var(--linea); border-radius:999px; padding:2px 8px; white-space:nowrap;}
   .tarjetas-resumen.pagos{grid-template-columns:repeat(3, 1fr); gap:10px; margin-top:-6px; margin-bottom:16px;}
@@ -750,7 +752,7 @@ function renderPedidos(){
     const origen = p.origen === 'mostrador' ? ' <span class="badge-origen">Mostrador</span>' : '';
     const pagoChips = PAGOS.map(g =>
       `<button type="button" class="chip pago ${p.forma_pago === g.id ? 'active' : ''}" onclick="marcarPago(${p.id}, '${g.id}')">${g.label}</button>`
-    ).join('');
+    ).join('') + (p.forma_pago ? '' : '<span class="pago-falta">Sin registrar</span>');
     return `<div class="ped-card ${p.estado}${atrasado && p.estado === 'pendiente' ? ' atrasado' : ''}">
       <div class="ped-top"><span class="ped-num">#${esc(p.numero)}</span><span class="ped-nombre">${esc(p.cliente_nombre)}${origen}</span><span class="ped-hora">${hora}</span>${espera}</div>
       ${cuentaHtml}
@@ -772,13 +774,6 @@ async function marcarPago(id, pago){
 }
 
 async function cambiarEstado(id, estado){
-  if(estado === 'entregado'){
-    const p = pedidosCache.find(x => x.id === id);
-    if(p && !p.forma_pago){
-      alert('Selecciona cómo pagó (Efectivo, Transferencia o POS) antes de marcar entregado.');
-      return;
-    }
-  }
   const { error } = await sb.from('pedidos').update({ estado: estado }).eq('id', id);
   if(error){ alert('No se pudo actualizar: ' + error.message); }
   cargarPedidos();
